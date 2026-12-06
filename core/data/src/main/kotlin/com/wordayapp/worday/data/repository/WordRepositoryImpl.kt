@@ -6,16 +6,18 @@ import com.wordayapp.worday.domain.model.Word
 import com.wordayapp.worday.domain.model.WordLevel
 import com.wordayapp.worday.domain.model.WordType
 import com.wordayapp.worday.domain.repository.WordRepository
+import com.wordayapp.worday.domain.time.TimeProvider
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
 class WordRepositoryImpl @Inject constructor(
-    private val wordDao: WordDao
+    private val wordDao: WordDao,
+    private val timeProvider: TimeProvider,
 ) : WordRepository {
 
     override fun getWordsDueForReview(): Flow<List<Word>> =
-        wordDao.getWordsDueForReview(System.currentTimeMillis()).map { list ->
+        wordDao.getWordsDueForReview(timeProvider.nowMillis()).map { list ->
             list.map { it.toDomain() }
         }
 
@@ -43,6 +45,9 @@ class WordRepositoryImpl @Inject constructor(
     override suspend fun getLevelTestWords(): List<Word> =
         wordDao.getLevelTestWords().map { it.toDomain() }
 
+    override suspend fun getLevelTestWords( level: WordLevel, count: Int ): List<Word> =
+        wordDao.getLevelTestWords(level.name, count).map { it.toDomain() }
+
     // --- Mapper'lar ---
 
     private fun WordEntity.toDomain() = Word(
@@ -53,8 +58,9 @@ class WordRepositoryImpl @Inject constructor(
         ipa = ipa,
         exampleSentence1 = exampleSentence1,
         exampleSentence2 = exampleSentence2,
-        level = WordLevel.valueOf(level),
-        type = WordType.valueOf(type),
+        // Bilinmeyen değerler çökme yerine güvenli varsayılana düşer
+        level = runCatching { WordLevel.valueOf(level) }.getOrDefault(WordLevel.A1),
+        type = runCatching { WordType.valueOf(type) }.getOrDefault(WordType.OTHER),
         easeFactor = easeFactor,
         intervalDays = intervalDays,
         repetitionCount = repetitionCount,

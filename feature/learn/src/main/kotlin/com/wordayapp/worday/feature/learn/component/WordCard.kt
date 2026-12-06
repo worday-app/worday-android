@@ -8,12 +8,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import com.wordayapp.worday.domain.model.Word
 
 @Composable
 fun WordCard(
     word: Word,
     onTtsClick: () -> Unit,
+    onToggleSave: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -52,8 +55,15 @@ fun WordCard(
                         }
                     )
                 }
-                IconButton(onClick = onTtsClick) {
-                    Text(text = "🔊", style = MaterialTheme.typography.titleMedium)
+                Row {
+                    IconButton(onClick = onTtsClick) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                            contentDescription = "Telaffuzu dinle",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    SaveWordButton(isSaved = word.isSaved, onClick = onToggleSave)
                 }
             }
 
@@ -101,7 +111,7 @@ fun WordCard(
                 )
             }
 
-            // Örnek cümle
+            // Örnek cümleler
             Surface(
                 shape = MaterialTheme.shapes.small,
                 color = MaterialTheme.colorScheme.surface
@@ -115,13 +125,17 @@ fun WordCard(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.45f)
                     )
-                    Text(
-                        text = word.exampleSentence1,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontStyle = FontStyle.Italic
-                        ),
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
+                    listOf(word.exampleSentence1, word.exampleSentence2)
+                        .filter { it.isNotBlank() }
+                        .forEach { sentence ->
+                            Text(
+                                text = sentence,
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontStyle = FontStyle.Italic
+                                ),
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                        }
                 }
             }
         }

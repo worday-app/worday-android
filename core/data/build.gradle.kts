@@ -5,6 +5,9 @@ plugins {
 
 android {
     namespace = "com.wordayapp.worday.core.data"
+    defaultConfig {
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
     sourceSets {
         getByName("main") {
             assets.srcDirs("src/main/assets")
@@ -15,7 +18,6 @@ android {
 dependencies {
     implementation(project(":core:domain"))
     // implementation(project(":core:common"))
-    implementation(libs.gson)
 
     // Room
     implementation(libs.room.runtime)
@@ -28,4 +30,11 @@ dependencies {
     // WorkManager
     implementation(libs.work.runtime.ktx)
     implementation(libs.hilt.work)
+    ksp(libs.androidx.hilt.compiler) // @HiltWorker için assisted factory üretimi
+
+    // Enstrümantasyon testleri (emülatör/cihaz): gerçek Room + sahte saat
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.coroutines.test)
+    androidTestImplementation(libs.work.testing)
 }

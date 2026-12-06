@@ -22,6 +22,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.wordayapp.worday.common.ui.UiState
 import com.wordayapp.worday.domain.model.Word
 import com.wordayapp.worday.feature.learn.component.DailyProgressCard
+import com.wordayapp.worday.feature.learn.component.SaveWordButton
 import com.wordayapp.worday.feature.learn.component.StreakBadge
 import com.wordayapp.worday.feature.learn.component.WordRowItem
 import com.wordayapp.worday.feature.learn.viewmodel.HomeViewModel
@@ -74,8 +75,6 @@ fun HomeScreen(
             studied = state.todayStudied,
             goal = state.dailyGoal
         )
-        Text("Kelime sayısı: ${state.todayWords.size}")
-        Text("Index: ${state.currentCardIndex}")
 
         // Flashcard veya Quiz butonu
         // Flashcard / Quiz / Tamamlandı alanı
@@ -114,6 +113,35 @@ fun HomeScreen(
                 }
             }
 
+            state.isLevelExhausted -> {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text("🏁", fontSize = 32.sp)
+                        Text(
+                            text = "Bu seviyede yeni kelime kalmadı",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            text = "Tekrar zamanı gelen kelimelerine çalışmaya devam edebilirsin.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            }
+
             state.allWordsSeen -> {
                 WordayButton(
                     text = "Quiz'e Başla 🎯",
@@ -131,7 +159,8 @@ fun HomeScreen(
                     key(state.currentCardIndex) {
                         FlashcardItem(
                             word = state.currentWord!!,
-                            onSwiped = { viewModel.onCardSwiped() }
+                            onSwiped = { viewModel.onCardSwiped() },
+                            onToggleSave = { viewModel.onToggleSave(state.currentWord!!) }
                         )
                     }
                     Row(
@@ -225,7 +254,8 @@ fun HomeScreen(
 @Composable
 private fun FlashcardItem(
     word: Word,
-    onSwiped: (knew: Boolean) -> Unit
+    onSwiped: (knew: Boolean) -> Unit,
+    onToggleSave: () -> Unit,
 ) {
     val offsetX = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
@@ -325,6 +355,14 @@ private fun FlashcardItem(
                 }
             }
         }
+
+        SaveWordButton(
+            isSaved = word.isSaved,
+            onClick = onToggleSave,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(4.dp)
+        )
 
         // Swipe göstergesi
         val indicatorAlpha = ((abs(swipeProgress) - 0.15f) / 0.85f).coerceIn(0f, 1f)

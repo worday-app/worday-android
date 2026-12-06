@@ -1,12 +1,13 @@
 package com.wordayapp.worday.feature.quiz.screen
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
 import com.wordayapp.worday.feature.quiz.component.*
 import com.wordayapp.worday.feature.quiz.viewmodel.QuizViewModel
 import com.wordayapp.worday.ui.component.LoadingIndicator
@@ -52,8 +53,26 @@ fun QuizScreen(
         return
     }
 
-    if (state.isLoading) {
+    if (state.isLoading || state.isFinishing) {
         LoadingIndicator()
+        return
+    }
+
+    if (state.isEmpty || state.loadError) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.padding(32.dp)
+            ) {
+                Text(
+                    text = if (state.loadError) "Quiz yüklenemedi." else "Bugün için quiz kelimesi yok.",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                TextButton(onClick = onNavigateBack) { Text("Geri dön") }
+            }
+        }
         return
     }
 
@@ -70,11 +89,16 @@ fun QuizScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "Quiz · ${state.currentIndex + 1} of ${state.totalWords}",
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onNavigateBack) {
+                    Icon(Icons.Filled.Close, contentDescription = "Quizden çık")
+                }
+                Text(
+                text = "Quiz · ${state.currentIndex + 1} / ${state.totalWords}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
             )
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     text = "✓ ${state.correctCount}",

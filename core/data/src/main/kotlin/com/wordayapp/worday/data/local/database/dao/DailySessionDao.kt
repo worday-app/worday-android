@@ -13,12 +13,28 @@ interface DailySessionDao {
     @Update
     suspend fun updateSession(session: DailySessionEntity)
 
-    @Query("SELECT * FROM daily_sessions WHERE date = :dayStartMillis LIMIT 1")
-    suspend fun getSessionByDate(dayStartMillis: Long): DailySessionEntity?
+    /** [dayStartMillis, dayEndMillis) aralığındaki ilk kayıt (eski, normalize edilmemiş kayıtları da yakalar). */
+    @Query("SELECT * FROM daily_sessions WHERE date >= :dayStartMillis AND date < :dayEndMillis ORDER BY id LIMIT 1")
+    suspend fun getSessionForDay(dayStartMillis: Long, dayEndMillis: Long): DailySessionEntity?
 
     @Query("SELECT * FROM daily_sessions ORDER BY date DESC LIMIT :limit")
     fun getRecentSessions(limit: Int): Flow<List<DailySessionEntity>>
 
-    @Query("SELECT * FROM daily_sessions ORDER BY date DESC")
-    fun getAllSessions(): Flow<List<DailySessionEntity>>
+    /** Aynı gün içinde tek kayıt: denemeler birleştirilir, bir kez geçildiyse gün tamamlanmış sayılır. */
+    @Transaction
+    suspend fun upsertForDay(dayStart: Long, dayEnd: Long, session: DailySessionEntity) {
+        val existing = getSessionForDay(dayStart, dayEnd)
+        if (existing == null) {
+            insertSession(session.copy(id = 0, date = dayStart))
+        } else {
+            updateSession(
+                existing.copy(
+                    wordsStudied = maxOf(existing.wordsStudied, session.wordsStudied),
+                    correctAnswers = session.correctAnswers,
+                    totalAnswers = session.totalAnswers,
+                    isCompleted = existing.isCompleted || session.isCompleted,
+                )
+            )
+        }
+    }
 }

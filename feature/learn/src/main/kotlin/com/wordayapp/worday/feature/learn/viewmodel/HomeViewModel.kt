@@ -3,13 +3,15 @@ package com.wordayapp.worday.feature.learn.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wordayapp.worday.common.ui.UiState
-import com.wordayapp.worday.data.local.database.seed.SeedState
 import com.wordayapp.worday.domain.model.UserProgress
 import com.wordayapp.worday.domain.model.Word
 import com.wordayapp.worday.domain.repository.UserProgressRepository
+import com.wordayapp.worday.domain.time.TimeProvider
+import com.wordayapp.worday.domain.time.isToday
 import com.wordayapp.worday.domain.usecase.GetDailyWordsUseCase
 import com.wordayapp.worday.domain.usecase.GetUserProgressUseCase
 import com.wordayapp.worday.domain.usecase.GetWordsDueForReviewUseCase
+import com.wordayapp.worday.domain.usecase.SaveWordUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -29,10 +31,14 @@ data class HomeState(
         get() = todayWords.isNotEmpty() && currentCardIndex >= todayWords.size
 
     val todayStudied: Int
-        get() = currentCardIndex.coerceAtMost(todayWords.size)
+        get() = if (todayQuizCompleted) dailyGoal else currentCardIndex.coerceAtMost(todayWords.size)
 
     val currentWord: Word?
         get() = todayWords.getOrNull(currentCardIndex)
+
+    /** Seviyede çalışılmamış kelime kalmadı. */
+    val isLevelExhausted: Boolean
+        get() = !isWordsLoading && !todayQuizCompleted && todayWords.isEmpty()
 }
 
 @HiltViewModel
@@ -40,7 +46,9 @@ class HomeViewModel @Inject constructor(
     private val getUserProgress: GetUserProgressUseCase,
     private val getDailyWords: GetDailyWordsUseCase,
     private val getWordsDueForReview: GetWordsDueForReviewUseCase,
-    private val userProgressRepository: UserProgressRepository
+    private val saveWord: SaveWordUseCase,
+    private val userProgressRepository: UserProgressRepository,
+    private val timeProvider: TimeProvider,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(HomeState())
@@ -56,42 +64,39 @@ class HomeViewModel @Inject constructor(
             getUserProgress()
                 .catch { _state.update { it.copy(progressState = UiState.Error("Yüklenemedi")) } }
                 .collect { progress ->
-                    val now = System.currentTimeMillis()
                     _state.update {
                         it.copy(
                             progressState = UiState.Success(progress),
-                            todayQuizCompleted = isSameDay(now, progress.lastQuizCompletedDate)
+                            todayQuizCompleted = timeProvider.isToday(progress.lastQuizCompletedDate),
                         )
                     }
                 }
         }
         viewModelScope.launch {
             getWordsDueForReview()
-                .catch { }
-                .collect { words -> _state.update { it.copy(reviewWords = words.take(5)) } }
+                .map { it.take(MAX_REVIEW_PREVIEW) }
+                .distinctUntilChanged()
+                .catch { emit(emptyList()) }
+                .collect { words -> _state.update { it.copy(reviewWords = words) } }
         }
     }
 
     private fun loadWords() {
         viewModelScope.launch {
-            // Seed bitene kadar bekle — zaten bittiyse anında geçer
-            SeedState.isReady.filter { it }.first()
+            runCatching { userProgressRepository.refreshStreak() }
 
             var progress = getUserProgress().first()
-            val now = System.currentTimeMillis()
-
-            if (!isSameDay(now, progress.lastDayStartDate)) {
+            if (!timeProvider.isToday(progress.lastDayStartDate)) {
                 userProgressRepository.startNewDay()
                 progress = getUserProgress().first()
             }
 
-            val level = progress.level
             val goal = progress.dailyGoal
-            val todayOffset = progress.todayOffset
-            val tomorrowOffset = todayOffset + goal
+            val completed = timeProvider.isToday(progress.lastQuizCompletedDate)
 
-            val todayWords = getDailyWords(level, goal, todayOffset).first()
-            val tomorrowWords = getDailyWords(level, goal, tomorrowOffset).first()
+            // Bugün tamamlandıysa havuzun başı artık yarının kelimeleridir.
+            val todayWords = if (completed) emptyList() else getDailyWords(progress.level, goal, 0).first()
+            val tomorrowWords = getDailyWords(progress.level, goal, if (completed) 0 else goal).first()
 
             _state.update {
                 it.copy(
@@ -99,25 +104,30 @@ class HomeViewModel @Inject constructor(
                     tomorrowWords = tomorrowWords,
                     isWordsLoading = false,
                     dailyGoal = goal,
-                    currentCardIndex = progress.todaySeenCount
+                    todayQuizCompleted = completed,
+                    currentCardIndex = progress.todaySeenCount.coerceIn(0, todayWords.size),
                 )
             }
         }
     }
 
     fun onCardSwiped() {
-        val newIndex = _state.value.currentCardIndex + 1
+        val s = _state.value
+        if (s.currentCardIndex >= s.todayWords.size) return
+        val newIndex = s.currentCardIndex + 1
         _state.update { it.copy(currentCardIndex = newIndex) }
-        viewModelScope.launch {
-            userProgressRepository.updateTodaySeenCount(newIndex)
-        }
+        viewModelScope.launch { userProgressRepository.updateTodaySeenCount(newIndex) }
     }
 
-    private fun isSameDay(t1: Long, t2: Long): Boolean {
-        if (t2 == 0L) return false
-        val c1 = java.util.Calendar.getInstance().apply { timeInMillis = t1 }
-        val c2 = java.util.Calendar.getInstance().apply { timeInMillis = t2 }
-        return c1.get(java.util.Calendar.YEAR) == c2.get(java.util.Calendar.YEAR) &&
-                c1.get(java.util.Calendar.DAY_OF_YEAR) == c2.get(java.util.Calendar.DAY_OF_YEAR)
+    fun onToggleSave(word: Word) {
+        val target = !word.isSaved
+        _state.update { s ->
+            s.copy(todayWords = s.todayWords.map { if (it.id == word.id) it.copy(isSaved = target) else it })
+        }
+        viewModelScope.launch { saveWord(word.id, target) }
+    }
+
+    private companion object {
+        const val MAX_REVIEW_PREVIEW = 5
     }
 }
