@@ -1,5 +1,6 @@
 package com.wordayapp.worday.network.di
 
+import com.wordayapp.worday.core.network.BuildConfig
 import com.wordayapp.worday.domain.repository.GeminiRepository
 import com.wordayapp.worday.network.api.GeminiApiService
 import com.wordayapp.worday.network.repository.GeminiRepositoryImpl
@@ -27,8 +28,10 @@ object NetworkModule {
     @Singleton
     fun provideLoggingInterceptor(): HttpLoggingInterceptor =
         HttpLoggingInterceptor().apply {
-            // Release build'de loglama kapalı — BuildConfig ile yönetilmeli
-            level = HttpLoggingInterceptor.Level.BODY
+            // Release'de hiçbir HTTP içeriği loglanmaz; debug'da da anahtar maskelenir.
+            level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY
+            else HttpLoggingInterceptor.Level.NONE
+            redactHeader("x-goog-api-key")
         }
 
     @Provides
@@ -59,10 +62,7 @@ object NetworkModule {
 
     @Provides
     @Named("gemini_api_key")
-    fun provideGeminiApiKey(): String =
-    // BuildConfig alanı — app/build.gradle.kts'e eklenmeli:
-        // buildConfigField("String", "GEMINI_API_KEY", "\"${properties["GEMINI_API_KEY"]}\"")
-        com.wordayapp.worday.core.network.BuildConfig.GEMINI_API_KEY
+    fun provideGeminiApiKey(): String = BuildConfig.GEMINI_API_KEY
 }
 
 @Module

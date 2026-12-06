@@ -25,6 +25,9 @@ class GeminiRepositoryImpl @Inject constructor(
         count: Int
     ): GeminiResult {
 
+        if (apiKey.isBlank()) {
+            return GeminiResult.Error(WordayError.Unknown)
+        }
         if (!networkObserver.isConnected) {
             return GeminiResult.NoInternet
         }
@@ -110,6 +113,8 @@ class GeminiRepositoryImpl @Inject constructor(
                 )
             )
 
+        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+            throw e // iptal yutulmamalı (structured concurrency)
         } catch (e: Exception) {
 
             GeminiResult.Error(

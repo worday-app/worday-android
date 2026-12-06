@@ -19,13 +19,14 @@ interface WordDao {
     @Query("SELECT * FROM words WHERE id = :id")
     suspend fun getWordById(id: Int): WordEntity?
 
-    @Query("SELECT * FROM words WHERE nextReviewDate <= :now AND repetitionCount > 0")
+    /** Daha önce çalışılmış (nextReviewDate > 0) ve tekrar zamanı gelmiş kelimeler; en gecikmiş önce. */
+    @Query("SELECT * FROM words WHERE nextReviewDate > 0 AND nextReviewDate <= :now ORDER BY nextReviewDate")
     fun getWordsDueForReview(now: Long): Flow<List<WordEntity>>
 
     @Query("""
         SELECT * FROM words
-        WHERE level = :level AND repetitionCount = 0
-        ORDER BY (id * 2654435761) % 999999937
+        WHERE level = :level AND nextReviewDate = 0
+        ORDER BY (id * 2654435761) % 999999937, id
         LIMIT :count OFFSET :offset
     """)
     fun getDailyWords(level: String, count: Int, offset: Int): Flow<List<WordEntity>>
@@ -47,9 +48,11 @@ interface WordDao {
     @Query("SELECT COUNT(*) FROM words")
     suspend fun getTotalWordCount(): Int
 
-    @Query("SELECT COUNT(*) FROM words")
-    suspend fun getWordCount(): Int
-
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insertAll(words: List<WordEntity>)
+    @Query("""
+        SELECT * FROM words
+        WHERE level = :level
+        ORDER BY RANDOM()
+        LIMIT :count
+    """)
+    suspend fun getLevelTestWords(level: String, count: Int): List<WordEntity>
 }

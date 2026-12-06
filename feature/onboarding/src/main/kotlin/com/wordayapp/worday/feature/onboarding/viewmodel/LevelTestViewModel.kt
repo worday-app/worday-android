@@ -4,10 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wordayapp.worday.domain.model.Word
 import com.wordayapp.worday.domain.model.WordLevel
-import com.wordayapp.worday.domain.usecase.GetLevelTestWordsUseCase
+import com.wordayapp.worday.domain.repository.WordRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -18,80 +19,102 @@ data class LevelTestState(
     val isLoading: Boolean = true,
     val isFinished: Boolean = false,
     val detectedLevel: WordLevel = WordLevel.A1,
-    val selectedAnswerIndex: Int? = null,   // kullanıcının seçimi
-    val correctAnswerIndex: Int? = null     // doğru cevabın indexi
+    val selectedAnswerIndex: Int? = null,
+    val correctAnswerIndex: Int? = null,
+    val choices: List<String> = emptyList(),
+    val correctChoiceIndex: Int = 0,
+    val levelScores: Map<WordLevel, Pair<Int, Int>> = emptyMap() // level → (correct, total)
 ) {
     val currentWord: Word? get() = words.getOrNull(currentIndex)
     val progress: Float get() = if (words.isEmpty()) 0f
-    else currentIndex.toFloat() / words.size.toFloat()
+        else currentIndex.toFloat() / words.size.toFloat()
+    val currentLevel: WordLevel? get() = currentWord?.level
 }
 
 @HiltViewModel
 class LevelTestViewModel @Inject constructor(
-    private val getLevelTestWords: GetLevelTestWordsUseCase
+    private val wordRepository: WordRepository  // UseCase yerine direkt repo
 ) : ViewModel() {
+
+    companion object {
+        private const val QUESTIONS_PER_LEVEL = 3
+        private const val PASS_THRESHOLD = 0.6f
+        private val TEST_LEVELS = WordLevel.WITH_CONTENT
+    }
 
     private val _state = MutableStateFlow(LevelTestState())
     val state = _state.asStateFlow()
 
-    init {
-        loadWords()
-    }
+    init { loadWords() }
 
     private fun loadWords() {
         viewModelScope.launch {
-            val words = getLevelTestWords()
-            _state.value = _state.value.copy(
-                words = words,
-                isLoading = false
+            val words = TEST_LEVELS.flatMap { level ->
+                wordRepository.getLevelTestWords(level, QUESTIONS_PER_LEVEL)
+            }
+            if (words.isNotEmpty()) {
+                _state.update { it.copy(words = words, isLoading = false) }
+                prepareQuestion(words, 0)
+            }
+        }
+    }
+
+    fun onAnswerSelected(choiceIndex: Int) {
+        val s = _state.value
+        if (s.selectedAnswerIndex != null || s.currentWord == null) return
+
+        val isCorrect = choiceIndex == s.correctChoiceIndex
+        val level = s.currentWord!!.level
+        val existing = s.levelScores[level] ?: (0 to 0)
+        val newScores = s.levelScores + (level to (
+                existing.first + (if (isCorrect) 1 else 0) to existing.second + 1
+                ))
+
+        _state.update {
+            it.copy(
+                selectedAnswerIndex = choiceIndex,
+                levelScores = newScores
             )
         }
     }
 
-    /**
-     * Kullanıcı bir seçenek seçti.
-     * [choiceIndex] — seçilen şık indexi (0-3)
-     * [isCorrect] — doğru mu?
-     */
-    fun onAnswerSelected(choiceIndex: Int, isCorrect: Boolean) {
-        val s = _state.value
-        if (s.selectedAnswerIndex != null) return  // zaten cevaplandı
-
-        val correct = if (isCorrect) s.correctCount + 1 else s.correctCount
-        // Doğru şıkkın indexini bul (UI'dan gelecek, basit mock için 0 kabul et)
-        _state.value = s.copy(
-            selectedAnswerIndex = choiceIndex,
-            correctCount = correct
-        )
-    }
-
-    /** Kısa gecikme sonrası çağrılır, sonraki soruya geçer. */
     fun nextQuestion(onFinished: (WordLevel) -> Unit) {
         val s = _state.value
         val nextIndex = s.currentIndex + 1
 
         if (nextIndex >= s.words.size) {
-            val level = calculateLevel(s.correctCount, s.words.size)
-            _state.value = s.copy(isFinished = true, detectedLevel = level)
-            onFinished(level)
+            val detected = detectLevel(s.levelScores)
+            _state.update { it.copy(isFinished = true, detectedLevel = detected) }
+            onFinished(detected)
         } else {
-            _state.value = s.copy(
-                currentIndex = nextIndex,
-                selectedAnswerIndex = null,
-                correctAnswerIndex = null
-            )
+            _state.update { it.copy(currentIndex = nextIndex, selectedAnswerIndex = null) }
+            prepareQuestion(s.words, nextIndex)
         }
     }
 
-    private fun calculateLevel(correct: Int, total: Int): WordLevel {
-        val ratio = correct.toFloat() / total.toFloat()
-        return when {
-            ratio < 0.20f -> WordLevel.A1
-            ratio < 0.35f -> WordLevel.A2
-            ratio < 0.50f -> WordLevel.B1
-            ratio < 0.65f -> WordLevel.B2
-            ratio < 0.80f -> WordLevel.C1
-            else -> WordLevel.C2
+    private fun detectLevel(scores: Map<WordLevel, Pair<Int, Int>>): WordLevel {
+        // İlk takıldığı seviyeyi bul
+        for (level in TEST_LEVELS) {
+            val (correct, total) = scores[level] ?: (0 to QUESTIONS_PER_LEVEL)
+            if (total == 0) return level
+            val accuracy = correct.toFloat() / total.toFloat()
+            if (accuracy < PASS_THRESHOLD) return level
+        }
+        // Hepsini geçti: içeriği olan en üst seviye (C2 içeriği yok → boş ana ekran oluşmasın)
+        return WordLevel.HIGHEST_WITH_CONTENT
+    }
+
+    private fun prepareQuestion(words: List<Word>, index: Int) {
+        val current = words[index]
+        val wrong = words.filter { it.id != current.id }
+            .shuffled().take(3).map { it.turkish }
+        val all = (wrong + current.turkish).shuffled()
+        _state.update {
+            it.copy(
+                choices = all,
+                correctChoiceIndex = all.indexOf(current.turkish),
+                selectedAnswerIndex = null
+            )
         }
     }
 }

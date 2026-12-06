@@ -1,20 +1,21 @@
 package com.wordayapp.worday.feature.learn.screen
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.wordayapp.worday.common.ui.UiEvent
 import com.wordayapp.worday.common.ui.UiState
 import com.wordayapp.worday.feature.learn.component.WordCard
 import com.wordayapp.worday.feature.learn.viewmodel.LearnViewModel
 import com.wordayapp.worday.ui.component.LoadingIndicator
 import com.wordayapp.worday.ui.component.WordayButton
 import com.wordayapp.worday.ui.component.WordayOutlinedButton
-import kotlinx.coroutines.flow.collectLatest
 
 @Composable
 fun LearnScreen(
@@ -24,40 +25,50 @@ fun LearnScreen(
 ) {
     val state by viewModel.state.collectAsState()
 
-    // UiEvent dinle
-    LaunchedEffect(Unit) {
-        viewModel.uiEvent.collectLatest { event ->
-            when (event) {
-                is UiEvent.Navigate -> if (event.route == "quiz") onNavigateToQuiz()
-                is UiEvent.NavigateBack -> onNavigateBack()
-                else -> Unit
-            }
+    when {
+        state.isTodayCompleted -> {
+            MessageContent(
+                emoji = "🎉",
+                title = "Bugünü tamamladın!",
+                message = "Yarın yeni kelimeler seni bekliyor.",
+                buttonText = "Ana sayfaya dön",
+                onClick = onNavigateBack
+            )
+            return
         }
-    }
-
-    // Tüm kelimeler bitti
-    if (state.isFinished) {
-        FinishedContent(onNavigateBack = onNavigateBack)
-        return
+        state.isFinished -> {
+            MessageContent(
+                emoji = "🎯",
+                title = "Tüm kelimelere baktın!",
+                message = "Şimdi quiz ile öğrendiklerini pekiştir.",
+                buttonText = "Quiz'e Başla",
+                onClick = onNavigateToQuiz
+            )
+            return
+        }
     }
 
     when (val wordsState = state.wordsState) {
-        is UiState.Loading -> LoadingIndicator()
+        is UiState.Loading, UiState.Idle -> LoadingIndicator()
 
-        is UiState.Error -> {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(
-                    text = wordsState.message,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error
-                )
-            }
-        }
+        is UiState.Error -> MessageContent(
+            emoji = "⚠️",
+            title = "Bir sorun oluştu",
+            message = wordsState.message,
+            buttonText = "Geri dön",
+            onClick = onNavigateBack
+        )
 
         is UiState.Success -> {
             val word = state.currentWord
             if (word == null) {
-                LoadingIndicator()
+                MessageContent(
+                    emoji = "🏁",
+                    title = "Bu seviyede yeni kelime kalmadı",
+                    message = "Tebrikler! Bu seviyedeki tüm kelimeleri çalıştın.",
+                    buttonText = "Ana sayfaya dön",
+                    onClick = onNavigateBack
+                )
                 return
             }
 
@@ -67,7 +78,6 @@ fun LearnScreen(
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Top bar
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -75,7 +85,7 @@ fun LearnScreen(
                 ) {
                     TextButton(onClick = onNavigateBack) {
                         Text(
-                            "← Back",
+                            "← Geri",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
                         )
@@ -94,25 +104,25 @@ fun LearnScreen(
                     trackColor = MaterialTheme.colorScheme.outline
                 )
 
-                // Kelime kartı
                 WordCard(
                     word = word,
-                    onTtsClick = { viewModel.onSpeakWord() },
-                    modifier = Modifier.weight(1f)
+                    onTtsClick = viewModel::onSpeakWord,
+                    onToggleSave = viewModel::onToggleSave,
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
                 )
 
-                // Butonlar
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     WordayOutlinedButton(
-                        text = "Don't know",
-                        onClick = { viewModel.onDontKnow() },
+                        text = "Önceki",
+                        onClick = viewModel::onPrevious,
+                        enabled = state.hasPrevious,
                         modifier = Modifier.weight(1f)
                     )
                     WordayButton(
-                        text = "I know this",
-                        onClick = { viewModel.onKnow() },
+                        text = if (state.currentIndex + 1 >= state.totalWords) "Bitir" else "Sonraki",
+                        onClick = viewModel::onNext,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -120,13 +130,17 @@ fun LearnScreen(
                 Spacer(modifier = Modifier.height(8.dp))
             }
         }
-
-        else -> Unit
     }
 }
 
 @Composable
-private fun FinishedContent(onNavigateBack: () -> Unit) {
+private fun MessageContent(
+    emoji: String,
+    title: String,
+    message: String,
+    buttonText: String,
+    onClick: () -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -134,23 +148,22 @@ private fun FinishedContent(onNavigateBack: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(text = "🎉", style = MaterialTheme.typography.displayMedium)
+        Text(text = emoji, style = MaterialTheme.typography.displayMedium)
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = "Session complete!",
+            text = title,
             style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onBackground
+            color = MaterialTheme.colorScheme.onBackground,
+            textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Great job! Come back tomorrow to keep your streak.",
+            text = message,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+            textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(32.dp))
-        WordayButton(
-            text = "Back to Home",
-            onClick = onNavigateBack
-        )
+        WordayButton(text = buttonText, onClick = onClick)
     }
 }

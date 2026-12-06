@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.School
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
@@ -25,8 +26,10 @@ import androidx.navigation.navArgument
 import com.wordayapp.worday.feature.learn.screen.HomeScreen
 import com.wordayapp.worday.feature.learn.screen.LearnScreen
 import com.wordayapp.worday.feature.onboarding.screen.GoalSelectionScreen
+import com.wordayapp.worday.feature.onboarding.screen.LevelSelectionScreen
 import com.wordayapp.worday.feature.onboarding.screen.LevelTestScreen
 import com.wordayapp.worday.feature.onboarding.screen.WelcomeScreen
+import com.wordayapp.worday.feature.onboarding.viewmodel.OnboardingViewModel
 import com.wordayapp.worday.feature.quiz.screen.QuizResultScreen
 import com.wordayapp.worday.feature.quiz.screen.QuizScreen
 import com.wordayapp.worday.feature.quiz.viewmodel.QuizViewModel
@@ -111,13 +114,34 @@ fun WordayNavGraph(
             composable(Screen.Onboarding.route) {
                 WelcomeScreen(
                     onGetStarted = { navController.navigate(Screen.LevelTest.route) },
-                    onSkipToGoal = { navController.navigate(Screen.Goal.route) }
+                    onSkipToGoal = { navController.navigate(Screen.LevelSelection.route) }  // ← değişti
                 )
             }
 
-            composable(Screen.LevelTest.route) {
+            composable(Screen.LevelSelection.route) { backStackEntry ->
+                val parentEntry = remember(backStackEntry) {
+                    navController.getBackStackEntry(Screen.Onboarding.route)
+                }
+                val onboardingViewModel: OnboardingViewModel = hiltViewModel(parentEntry)
+
+                LevelSelectionScreen(
+                    onLevelSelected = { level ->
+                        onboardingViewModel.setLevel(level)
+                        navController.navigate(Screen.Goal.route)
+                    }
+                )
+            }
+
+            composable(Screen.LevelTest.route) { backStackEntry ->
+                // OnboardingViewModel'i NavGraph scope'undan al — Goal ile paylaşılıyor
+                val parentEntry = remember(backStackEntry) {
+                    navController.getBackStackEntry(Screen.Onboarding.route)
+                }
+                val onboardingViewModel: OnboardingViewModel = hiltViewModel(parentEntry)
+
                 LevelTestScreen(
-                    onFinished = {
+                    onFinished = { detectedLevel ->
+                        onboardingViewModel.setLevel(detectedLevel)  // ← level kaydediliyor
                         navController.navigate(Screen.Goal.route) {
                             popUpTo(Screen.Onboarding.route)
                         }
@@ -130,13 +154,15 @@ fun WordayNavGraph(
                 )
             }
 
-            composable(Screen.Goal.route) {
+            composable(Screen.Goal.route) { backStackEntry ->
+                val parentEntry = remember(backStackEntry) {
+                    navController.getBackStackEntry(Screen.Onboarding.route)
+                }
+                val onboardingViewModel: OnboardingViewModel = hiltViewModel(parentEntry)
+
                 GoalSelectionScreen(
-                    onDone = {
-                        navController.navigate(Screen.Home.route) {
-                            popUpTo(0) { inclusive = true }
-                        }
-                    }
+                    onDone = { navController.navigate(Screen.Home.route) { popUpTo(0) { inclusive = true } } },
+                    viewModel = onboardingViewModel  // ← aynı instance, level kaybolmuyor
                 )
             }
 
@@ -161,7 +187,10 @@ fun WordayNavGraph(
                     onNavigateToResult = { correctCount, totalWords, isPassed ->
                         navController.navigate(
                             Screen.QuizResult.createRoute(correctCount, totalWords, isPassed)
-                        )
+                        ) {
+                            // Bitmiş quiz yığında kalırsa geri tuşu tekrar sonuca yönlendirir.
+                            popUpTo(Screen.Quiz.route) { inclusive = true }
+                        }
                     },
                     onNavigateBack = { navController.popBackStack() }
                 )

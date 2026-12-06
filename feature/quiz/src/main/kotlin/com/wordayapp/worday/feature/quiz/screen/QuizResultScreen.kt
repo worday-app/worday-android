@@ -1,13 +1,14 @@
 package com.wordayapp.worday.feature.quiz.screen
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
 import com.wordayapp.worday.feature.quiz.component.QuizResultCard
-import com.wordayapp.worday.feature.quiz.viewmodel.QuizViewModel
 import com.wordayapp.worday.ui.component.WordayButton
 import com.wordayapp.worday.ui.component.WordayOutlinedButton
 
@@ -19,37 +20,38 @@ fun QuizResultScreen(
     onNavigateHome: () -> Unit,
     onRetry: () -> Unit,
 ) {
-    if (isPassed) {
-        WordayButton(text = "Anasayfaya Dön", onClick = onNavigateHome)
-    } else {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Spacer(modifier = Modifier.weight(1f))
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Spacer(modifier = Modifier.weight(1f))
 
-            QuizResultCard(
-                totalWords = totalWords,
-                correctCount = correctCount,
-                wrongCount = totalWords - correctCount
-            )
+        QuizResultCard(
+            totalWords = totalWords,
+            correctCount = correctCount,
+            wrongCount = (totalWords - correctCount).coerceAtLeast(0)
+        )
 
-            Spacer(modifier = Modifier.weight(1f))
+        Text(
+            text = if (isPassed) "Günü tamamladın, serin devam ediyor! 🔥"
+            else "Geçmek için en az %60 doğru gerekiyor. Aynı kelimelerle tekrar deneyebilirsin.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
+            textAlign = TextAlign.Center
+        )
 
-            WordayButton(
-                text = "Back to Home",
-                onClick = onNavigateHome
-            )
+        Spacer(modifier = Modifier.weight(1f))
 
-            WordayOutlinedButton(
-                text = "Try again",
-                onClick = onRetry
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
+        if (isPassed) {
+            WordayButton(text = "Ana sayfaya dön", onClick = onNavigateHome)
+        } else {
+            WordayButton(text = "Tekrar dene", onClick = onRetry)
+            WordayOutlinedButton(text = "Ana sayfaya dön", onClick = onNavigateHome)
         }
+
+        Spacer(modifier = Modifier.height(8.dp))
     }
 }

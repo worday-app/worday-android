@@ -88,18 +88,8 @@ fun LevelTestScreen(
             )
         }
 
-        // Choices
-        // Gerçek uygulamada 3 yanlış + 1 doğru kelime DB'den gelir.
-        // Şimdilik Turkish karşılığı + 3 placeholder.
-        val choices = remember(word) {
-            listOf(
-                word.turkish,          // index 0 = doğru
-                "placeholder 1",
-                "placeholder 2",
-                "placeholder 3"
-            ).shuffled()
-        }
-        val correctIndex = remember(choices) { choices.indexOf(word.turkish) }
+        val choices = state.choices
+        val correctIndex = state.correctChoiceIndex
 
         Column(
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -116,7 +106,7 @@ fun LevelTestScreen(
                     },
                     enabled = state.selectedAnswerIndex == null,
                     onClick = {
-                        viewModel.onAnswerSelected(index, index == correctIndex)
+                        viewModel.onAnswerSelected(index)
                     }
                 )
             }
