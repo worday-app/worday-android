@@ -12,7 +12,16 @@ android {
         getByName("main") {
             assets.srcDirs("src/main/assets")
         }
+        // Migration testleri eski şema JSON'larını asset olarak okur (MigrationTestHelper)
+        getByName("androidTest") {
+            assets.srcDirs("$projectDir/schemas")
+        }
     }
+}
+
+// Room her sürümün şemasını JSON olarak buraya yazar; dosyalar Git'e girer (migration'ın referansı)
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 dependencies {
@@ -37,4 +46,5 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.coroutines.test)
     androidTestImplementation(libs.work.testing)
+    androidTestImplementation(libs.room.testing) // MigrationTestHelper
 }
