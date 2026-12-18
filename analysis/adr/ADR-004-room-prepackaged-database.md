@@ -1,6 +1,6 @@
 # ADR-004: Room + Önceden Paketlenmiş Veritabanı
 
-- **Durum:** Kabul edildi — **revizyon önerildi** (bkz. "Önerilen Revizyon")
+- **Durum:** Kabul edildi — **revize edildi** (18.12.2026, US-10; bkz. "Uygulanan Revizyon")
 - **Tarih:** 01.05.2026; `createFromAsset` geçişi 19.05.2026 (retrospektif kayıt: 05.12.2026)
 
 ## Bağlam
@@ -41,6 +41,26 @@ Uygulama 5.604 kelimelik (Oxford 5000 tabanlı) bir içerikle gelir ve tamamen �
 3. `fallbackToDestructiveMigration()` kaldırılır; v1→v2 için açık `Migration` + `MigrationTestHelper` testleri yazılır.
 4. `ksp { arg("room.schemaLocation", "$projectDir/schemas") }` ve şemalar VCS'ye eklenir.
 5. İndeksler: `words(level)`, `word_progress(nextReviewDate)`, `word_progress(isSaved)`.
+
+## Uygulanan Revizyon (18.12.2026, US-10, şema v2)
+Önerilen revizyonun 1, 3, 4 ve 5. maddeleri uygulandı:
+
+| Konu | Uygulama |
+|---|---|
+| İçerik/ilerleme ayrımı | `words` sadece içerik; `word_progress(wordId PK, easeFactor, intervalDays, repetitionCount, isLearned, isSaved, nextReviewDate)`. Satır yalnızca kullanıcı kelimeye dokununca açılır; DAO `LEFT JOIN` + `COALESCE` ile varsayılanları okur (`WordWithProgress`). Domain `Word` modeli değişmedi. |
+| Migration | `MIGRATION_1_2`: ilerleme `word_progress`'e kopyalanır, `words` ilerleme sütunları olmadan yeniden kurulur (tek transaction). `fallbackToDestructiveMigration()` kaldırıldı. |
+| Şema geçmişi | `room.schemaLocation` → `core/data/schemas/` (1.json, 2.json) Git'te. |
+| Asset | `core/data/tools/build_asset_db.py` asset'i şema JSON'undan üretir (user_version = 2, identity hash dahil). |
+| İndeksler | `words(level)`, `word_progress(nextReviewDate)`, `word_progress(isSaved)`. |
+| Testler | `MigrationTest` (MigrationTestHelper; eski asset şemasıyla kurulmuş v1 dahil), `AssetDatabaseTest` (asset ↔ şema uyumu). |
+
+**Öneriden bilinçli sapmalar:**
+- `word_progress.wordId` için **foreign key yok**: katalog yeniden kurulurken (`words` tablosu silinip yeniden oluşturulurken) CASCADE kullanıcı verisini silebilir veya işlemi engelleyebilir.
+- `lastReviewedAt` eklenmedi; şu an okuyan bir özellik yok (gerekince v3 migration'ı ile eklenir).
+- Yazımlar `INSERT OR IGNORE` + `UPDATE` ile yapılıyor; minSdk 26'daki SQLite (3.18) `ON CONFLICT DO UPDATE` desteklemiyor.
+- SM-2 yazımı `isSaved`'e dokunmaz (quiz sırasında yapılan kaydetme ezilmesin).
+
+**Açık kalan (madde 2):** Yeni bir kelime kataloğu dağıtma yolu henüz yok. Katalog değiştiğinde bir migration `words` tablosunu yeni içerikle yeniden doldurmalı; `word_progress` dokunulmadan kalır. Silinen kelimelerin ilerleme satırları JOIN'de görünmez (yetim kalır, zararsız).
 
 ## Gelecekteki Avantajlar
 - Revizyon sonrası içerik (yeni kelimeler, ses dosyası yolları, C2 seviyesi) uygulama güncellemesiyle **ilerleme kaybı olmadan** dağıtılabilir.

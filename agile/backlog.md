@@ -158,15 +158,18 @@
 - [ ] Kaydırmaya erişilebilir alternatif: kartın altında "Bilmiyorum / Biliyorum" butonları.
 
 ### US-10 · Kullanıcı ilerlemesinin içerik tablosundan ayrılması
+**Durum:** ✅ Tamamlandı (18.12.2026, Sprint 2)  
 **Öncelik:** M · **SP:** 8 · **Modül:** `:core:data`
 
 > **Bir** kullanıcı olarak, **uygulama güncellendiğinde ilerlememin kaybolmamasını istiyorum.**
 
 **Kabul Kriterleri**
-- [ ] `word_progress` tablosu (bkz. ADR-004 revizyonu); `words` salt okunur.
-- [ ] `fallbackToDestructiveMigration()` kaldırıldı; v1 → v2 `Migration` mevcut SM-2 verisini taşır.
-- [ ] `room.schemaLocation` + şema JSON'ları VCS'de; `MigrationTestHelper` testi.
-- [ ] `level`, `nextReviewDate`, `isSaved` indeksleri.
+- [x] `word_progress` tablosu (bkz. ADR-004 "Uygulanan Revizyon"); `words` salt okunur.
+- [x] `fallbackToDestructiveMigration()` kaldırıldı; v1 → v2 `Migration` mevcut SM-2 verisini taşır.
+- [x] `room.schemaLocation` + şema JSON'ları VCS'de; `MigrationTestHelper` testi.
+- [x] `level`, `nextReviewDate`, `isSaved` indeksleri.
+
+**Doğrulama:** 28 veri katmanı testi (7'si yeni: migration ×3, asset ×2, kaydetme ×2), 3 UI testi, 68 birim testi. Emülatörde Sprint 1 sürümünün üstüne kurulum: 7 kelimenin ilerlemesi ve seri korundu. Sıfırdan kurulum: asset v2, 5604 kelime.
 
 ### US-11 · Seviye tamamlama ve otomatik seviye atlama
 **Öncelik:** S · **SP:** 3 · **Modül:** `:feature:learn`
