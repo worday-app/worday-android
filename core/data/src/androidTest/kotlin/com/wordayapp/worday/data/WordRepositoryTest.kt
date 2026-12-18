@@ -36,7 +36,7 @@ class WordRepositoryTest {
     @Test
     fun gununKelimeleriSadeceHicCalisilmamisVeDogruSeviyedekilerdir() = runTest {
         val studied = time.nowMillis() + TimeUnit.DAYS.toMillis(3)
-        db.wordDao().insertWords(
+        db.insertTestWords(
             (1..20).map { testWord(it, level = "A1", nextReviewDate = if (it <= 5) studied else 0L) } +
                 (21..30).map { testWord(it, level = "B1") }
         )
@@ -50,7 +50,7 @@ class WordRepositoryTest {
 
     @Test
     fun gununKelimeleriKararlidirVeYarinlaCakismaz() = runTest {
-        db.wordDao().insertWords((1..30).map { testWord(it) })
+        db.insertTestWords((1..30).map { testWord(it) })
 
         val first = repo.getDailyWords(WordLevel.A1, 10, 0).first().map { it.id }
         val again = repo.getDailyWords(WordLevel.A1, 10, 0).first().map { it.id }
@@ -64,7 +64,7 @@ class WordRepositoryTest {
     fun yanlisBilinenKelimeTekrarListesineDuser() = runTest {
         val past = time.nowMillis() - TimeUnit.HOURS.toMillis(1)
         val future = time.nowMillis() + TimeUnit.DAYS.toMillis(5)
-        db.wordDao().insertWords(
+        db.insertTestWords(
             listOf(
                 testWord(1, repetitionCount = 0, nextReviewDate = past),   // yanlış bilinmiş, zamanı gelmiş
                 testWord(2, repetitionCount = 2, nextReviewDate = past),   // doğru bilinmiş, zamanı gelmiş
@@ -79,7 +79,7 @@ class WordRepositoryTest {
 
     @Test
     fun kaydetmeVeKaldirmaKelimeDefteriniGunceller() = runTest {
-        db.wordDao().insertWords((1..3).map { testWord(it) })
+        db.insertTestWords((1..3).map { testWord(it) })
 
         repo.saveWord(2)
         assertEquals(listOf(2), repo.getSavedWords().first().map { it.id })
@@ -89,8 +89,34 @@ class WordRepositoryTest {
     }
 
     @Test
+    fun quizSonucuKelimeDefteriTercihiniEzmez() = runTest {
+        db.insertTestWords((1..3).map { testWord(it) })
+        val beforeQuiz = repo.getWordById(2)!!          // quiz bu kopyayla başladı (isSaved = false)
+
+        repo.saveWord(2)                                // quiz sürerken kullanıcı kelimeyi kaydetti
+        repo.updateWords(listOf(beforeQuiz.copy(repetitionCount = 1, nextReviewDate = time.nowMillis())))
+
+        val after = repo.getWordById(2)!!
+        assertTrue("Kaydetme korunmalı", after.isSaved)
+        assertEquals(1, after.repetitionCount)
+    }
+
+    @Test
+    fun kaydetmeSm2DurumunuDegistirmez() = runTest {
+        val due = time.nowMillis() + TimeUnit.DAYS.toMillis(6)
+        db.insertTestWords(listOf(testWord(1, repetitionCount = 2, nextReviewDate = due)))
+
+        repo.saveWord(1)
+        repo.unsaveWord(1)
+
+        val word = repo.getWordById(1)!!
+        assertEquals(2, word.repetitionCount)
+        assertEquals(due, word.nextReviewDate)
+    }
+
+    @Test
     fun bilinmeyenSeviyeVeTurDegerleriCokmeyeYolAcmaz() = runTest {
-        db.wordDao().insertWords(listOf(testWord(1, level = "Z9", type = "EXCLAMATION")))
+        db.insertTestWords(listOf(testWord(1, level = "Z9", type = "EXCLAMATION")))
 
         val word = repo.getWordById(1)!!
         assertEquals(WordLevel.A1, word.level)

@@ -36,7 +36,7 @@ class CompleteQuizIntegrationTest {
         transaction = RoomTransactionRunner(db)
         completeQuiz = CompleteQuizUseCase(wordRepo, progressRepo, transaction, time)
         kotlinx.coroutines.runBlocking {
-            db.wordDao().insertWords((1..30).map { testWord(it) })
+            db.insertTestWords((1..30).map { testWord(it) })
             progressRepo.getUserProgress().first()
         }
     }
