@@ -143,7 +143,7 @@ class UserProgressRepositoryTest {
 
     @Test
     fun ogrenilenKelimeSayisiVeritabanindanCanliHesaplanir() = runTest {
-        db.wordDao().insertWords((1..5).map { testWord(it, isLearned = it <= 3, repetitionCount = 3) })
+        db.insertTestWords((1..5).map { testWord(it, isLearned = it <= 3, repetitionCount = 3) })
         assertEquals(3, progress().totalWordsLearned)
     }
 }

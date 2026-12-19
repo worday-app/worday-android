@@ -1,7 +1,8 @@
 package com.wordayapp.worday.data.repository
 
 import com.wordayapp.worday.data.local.database.dao.WordDao
-import com.wordayapp.worday.data.local.database.entity.WordEntity
+import com.wordayapp.worday.data.local.database.entity.WordProgressEntity
+import com.wordayapp.worday.data.local.database.entity.WordWithProgress
 import com.wordayapp.worday.domain.model.Word
 import com.wordayapp.worday.domain.model.WordLevel
 import com.wordayapp.worday.domain.model.WordType
@@ -31,16 +32,16 @@ class WordRepositoryImpl @Inject constructor(
         wordDao.getWordById(id)?.toDomain()
 
     override suspend fun updateWord(word: Word) =
-        wordDao.updateWord(word.toEntity())
+        wordDao.updateStudyStates(listOf(word.toProgressEntity()))
 
     override suspend fun updateWords(words: List<Word>) =
-        wordDao.updateWords(words.map { it.toEntity() })
+        wordDao.updateStudyStates(words.map { it.toProgressEntity() })
 
     override suspend fun saveWord(wordId: Int) =
-        wordDao.saveWord(wordId)
+        wordDao.setSaved(wordId, saved = true)
 
     override suspend fun unsaveWord(wordId: Int) =
-        wordDao.unsaveWord(wordId)
+        wordDao.setSaved(wordId, saved = false)
 
     override suspend fun getLevelTestWords(): List<Word> =
         wordDao.getLevelTestWords().map { it.toDomain() }
@@ -50,17 +51,17 @@ class WordRepositoryImpl @Inject constructor(
 
     // --- Mapper'lar ---
 
-    private fun WordEntity.toDomain() = Word(
-        id = id,
-        english = english,
-        turkish = turkish,
-        definition = definition,
-        ipa = ipa,
-        exampleSentence1 = exampleSentence1,
-        exampleSentence2 = exampleSentence2,
+    private fun WordWithProgress.toDomain() = Word(
+        id = word.id,
+        english = word.english,
+        turkish = word.turkish,
+        definition = word.definition,
+        ipa = word.ipa,
+        exampleSentence1 = word.exampleSentence1,
+        exampleSentence2 = word.exampleSentence2,
         // Bilinmeyen değerler çökme yerine güvenli varsayılana düşer
-        level = runCatching { WordLevel.valueOf(level) }.getOrDefault(WordLevel.A1),
-        type = runCatching { WordType.valueOf(type) }.getOrDefault(WordType.OTHER),
+        level = runCatching { WordLevel.valueOf(word.level) }.getOrDefault(WordLevel.A1),
+        type = runCatching { WordType.valueOf(word.type) }.getOrDefault(WordType.OTHER),
         easeFactor = easeFactor,
         intervalDays = intervalDays,
         repetitionCount = repetitionCount,
@@ -69,16 +70,9 @@ class WordRepositoryImpl @Inject constructor(
         nextReviewDate = nextReviewDate
     )
 
-    private fun Word.toEntity() = WordEntity(
-        id = id,
-        english = english,
-        turkish = turkish,
-        definition = definition,
-        ipa = ipa,
-        exampleSentence1 = exampleSentence1,
-        exampleSentence2 = exampleSentence2,
-        level = level.name,
-        type = type.name,
+    /** Sadece kullanıcıya ait alanlar yazılır; kelime içeriği (katalog) salt okunurdur. */
+    private fun Word.toProgressEntity() = WordProgressEntity(
+        wordId = id,
         easeFactor = easeFactor,
         intervalDays = intervalDays,
         repetitionCount = repetitionCount,

@@ -1,9 +1,18 @@
 package com.wordayapp.worday.data.local.database.entity
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "words")
+/**
+ * Kelime **içeriği** (katalog). Uygulama ile birlikte gelir (`assets/worday.db`) ve uygulama
+ * tarafından değiştirilmez. Kullanıcıya ait her şey [WordProgressEntity]'de durur; böylece
+ * katalog güncellense bile kullanıcının ilerlemesi kaybolmaz.
+ */
+@Entity(
+    tableName = "words",
+    indices = [Index("level")],
+)
 data class WordEntity(
     @PrimaryKey val id: Int,
     val english: String,
@@ -14,10 +23,4 @@ data class WordEntity(
     val exampleSentence2: String,
     val level: String,
     val type: String,
-    val easeFactor: Float = 2.5f,
-    val intervalDays: Int = 1,
-    val repetitionCount: Int = 0,
-    val isLearned: Boolean = false,
-    val isSaved: Boolean = false,
-    val nextReviewDate: Long = 0L
 )

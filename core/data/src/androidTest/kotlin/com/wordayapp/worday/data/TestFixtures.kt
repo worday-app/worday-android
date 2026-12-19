@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.wordayapp.worday.data.local.database.WordayDatabase
 import com.wordayapp.worday.data.local.database.entity.WordEntity
+import com.wordayapp.worday.data.local.database.entity.WordProgressEntity
 import com.wordayapp.worday.domain.time.TimeProvider
 import java.time.Duration
 import java.time.ZoneId
@@ -33,6 +34,9 @@ fun inMemoryDatabase(): WordayDatabase =
         WordayDatabase::class.java,
     ).allowMainThreadQueries().build()
 
+/** Test kelimesi: katalog içeriği + (varsa) kullanıcı ilerlemesi. */
+data class TestWord(val content: WordEntity, val progress: WordProgressEntity?)
+
 fun testWord(
     id: Int,
     level: String = "A1",
@@ -40,17 +44,38 @@ fun testWord(
     nextReviewDate: Long = 0L,
     repetitionCount: Int = 0,
     isLearned: Boolean = false,
-) = WordEntity(
-    id = id,
-    english = "word$id",
-    turkish = "kelime$id",
-    definition = "",
-    ipa = "",
-    exampleSentence1 = "",
-    exampleSentence2 = "",
-    level = level,
-    type = type,
-    nextReviewDate = nextReviewDate,
-    repetitionCount = repetitionCount,
-    isLearned = isLearned,
-)
+    isSaved: Boolean = false,
+): TestWord {
+    val content = WordEntity(
+        id = id,
+        english = "word$id",
+        turkish = "kelime$id",
+        definition = "",
+        ipa = "",
+        exampleSentence1 = "",
+        exampleSentence2 = "",
+        level = level,
+        type = type,
+    )
+    val touched = nextReviewDate != 0L || repetitionCount != 0 || isLearned || isSaved
+    val progress = if (touched) {
+        WordProgressEntity(
+            wordId = id,
+            repetitionCount = repetitionCount,
+            isLearned = isLearned,
+            isSaved = isSaved,
+            nextReviewDate = nextReviewDate,
+        )
+    } else null
+    return TestWord(content, progress)
+}
+
+/** Katalog satırlarını ve ilerleme satırlarını (gerçek uygulamadaki gibi ayrı tablolara) yazar. */
+suspend fun WordayDatabase.insertTestWords(words: List<TestWord>) {
+    wordDao().insertWords(words.map { it.content })
+    val progress = words.mapNotNull { it.progress }
+    if (progress.isNotEmpty()) {
+        wordDao().updateStudyStates(progress)
+        progress.filter { it.isSaved }.forEach { wordDao().setSaved(it.wordId, true) }
+    }
+}

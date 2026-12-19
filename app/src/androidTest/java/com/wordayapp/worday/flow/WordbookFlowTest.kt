@@ -50,7 +50,7 @@ class WordbookFlowTest {
         compose.onNodeWithContentDescription("Kelime defterinden kaldır").assertExistsCompat()
 
         compose.onNodeWithText("Wordbook").performClick()
-        compose.waitForText(saved.single().english)
+        compose.waitForText(saved.single().word.english)
         compose.waitForText("All (1)")
 
         // Kaldır → onay
