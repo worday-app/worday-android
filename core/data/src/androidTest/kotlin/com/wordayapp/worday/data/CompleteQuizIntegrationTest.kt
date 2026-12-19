@@ -6,6 +6,7 @@ import com.wordayapp.worday.data.local.database.transaction.RoomTransactionRunne
 import com.wordayapp.worday.data.repository.UserProgressRepositoryImpl
 import com.wordayapp.worday.data.repository.WordRepositoryImpl
 import com.wordayapp.worday.domain.model.WordLevel
+import com.wordayapp.worday.domain.time.today
 import com.wordayapp.worday.domain.usecase.CompleteQuizUseCase
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -44,7 +45,7 @@ class CompleteQuizIntegrationTest {
     @After
     fun tearDown() = db.close()
 
-    private suspend fun todayWords() = wordRepo.getDailyWords(WordLevel.A1, 10).first()
+    private suspend fun todayWords() = wordRepo.getOrCreateWordsForDay(time.today(), WordLevel.A1, 10)
 
     @Test
     fun basariliQuizSm2UygularVeErtesiGunYeniKelimelerGelir() = runTest {
@@ -56,8 +57,12 @@ class CompleteQuizIntegrationTest {
         assertEquals(8, updated.count { it.repetitionCount == 1 })
         assertEquals(1, progressRepo.getUserProgress().first().currentStreak)
 
+        assertEquals("Quiz bitince bugünün listesi aynı kalır (tekrar çalışma)",
+            words.map { it.id }, todayWords().map { it.id })
+
+        time.advanceDays(1)
         val next = todayWords().map { it.id }.toSet()
-        assertTrue("Atlanan kelime olmamalı ve eski kelimeler tekrar gelmemeli",
+        assertTrue("Ertesi gün: atlanan kelime olmamalı ve eski kelimeler tekrar gelmemeli",
             next.intersect(words.map { it.id }.toSet()).isEmpty())
         assertEquals(10, next.size)
     }

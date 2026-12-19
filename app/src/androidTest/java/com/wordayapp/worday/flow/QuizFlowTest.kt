@@ -3,6 +3,7 @@ package com.wordayapp.worday.flow
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import com.wordayapp.worday.MainActivity
 import com.wordayapp.worday.data.local.database.dao.UserProgressDao
@@ -19,7 +20,8 @@ import org.junit.Test
 import javax.inject.Inject
 
 /**
- * Quiz akışı uçtan uca: önce başarısız, "Tekrar dene" ile aynı kelimeler, sonra başarılı.
+ * Quiz akışı uçtan uca: önce başarısız, "Tekrar dene" ile aynı kelimeler, sonra başarılı;
+ * en sonda günün kelimeleriyle pratik quiz (kaydedilmez).
  * Uygulama gerçekten açılır; dokunuşlar ve ekran kontrolleri Compose test API'si ile yapılır.
  */
 @HiltAndroidTest
@@ -99,5 +101,21 @@ class QuizFlowTest {
         // 4) Ana sayfa "tamamlandı" durumunu gösterir
         compose.onNodeWithText("Ana sayfaya dön").performClick()
         compose.waitForText("Bugünü tamamladın!")
+
+        // 5) Tekrar çalışma (US-08): bugünün kelimeleriyle pratik quiz; hiçbir şey kaydedilmez
+        val ids = words.filter { it.english in secondAttempt }.map { it.id }
+        val reviewDatesBefore = runBlocking { ids.map { wordDao.getWordById(it)!!.nextReviewDate } }
+        compose.onNodeWithText("Pratik quiz").performScrollTo().performClick()
+        compose.waitForText("Pratik ·", substring = true)
+        val practice = playQuiz(correctCount = 10)
+        assertEquals("Pratikte bugünün kelimeleri gelmeli", secondAttempt.toSet(), practice.toSet())
+        compose.waitForText("Pratik bitti", substring = true)
+        runBlocking {
+            val progress = progressDao.getProgress()!!
+            assertEquals("Pratik seriyi değiştirmez", 1, progress.currentStreak)
+            assertEquals("Pratik istatistiklere yazılmaz", 20, progress.totalAnswers)
+            assertEquals("Pratik SM-2'yi değiştirmez",
+                reviewDatesBefore, ids.map { wordDao.getWordById(it)!!.nextReviewDate })
+        }
     }
 }

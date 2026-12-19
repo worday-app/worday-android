@@ -5,6 +5,7 @@ import com.wordayapp.worday.data.local.database.WordayDatabase
 import com.wordayapp.worday.data.repository.WordRepositoryImpl
 import com.wordayapp.worday.domain.model.WordLevel
 import com.wordayapp.worday.domain.model.WordType
+import com.wordayapp.worday.domain.time.today
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -41,7 +42,7 @@ class WordRepositoryTest {
                 (21..30).map { testWord(it, level = "B1") }
         )
 
-        val today = repo.getDailyWords(WordLevel.A1, 10).first()
+        val today = repo.getOrCreateWordsForDay(time.today(), WordLevel.A1, 10)
 
         assertEquals(10, today.size)
         assertTrue(today.all { it.level == WordLevel.A1 && it.nextReviewDate == 0L })
@@ -52,12 +53,47 @@ class WordRepositoryTest {
     fun gununKelimeleriKararlidirVeYarinlaCakismaz() = runTest {
         db.insertTestWords((1..30).map { testWord(it) })
 
-        val first = repo.getDailyWords(WordLevel.A1, 10, 0).first().map { it.id }
-        val again = repo.getDailyWords(WordLevel.A1, 10, 0).first().map { it.id }
-        val tomorrow = repo.getDailyWords(WordLevel.A1, 10, 10).first().map { it.id }
+        val first = repo.getOrCreateWordsForDay(time.today(), WordLevel.A1, 10).map { it.id }
+        val again = repo.getOrCreateWordsForDay(time.today(), WordLevel.A1, 10).map { it.id }
+        val tomorrow = repo.getUpcomingWords(time.today(), WordLevel.A1, 10).map { it.id }
 
         assertEquals("Aynı gün içinde liste değişmemeli", first, again)
+        assertEquals(10, tomorrow.size)
         assertTrue("Bugün ve yarın ortak kelime içermemeli", first.intersect(tomorrow.toSet()).isEmpty())
+    }
+
+    @Test
+    fun quizBittiktenSonraBugununKelimeleriKaybolmaz() = runTest {
+        db.insertTestWords((1..30).map { testWord(it) })
+        val today = repo.getOrCreateWordsForDay(time.today(), WordLevel.A1, 10)
+
+        // Quiz: tüm kelimeler çalışıldı (yeni kelime havuzundan çıktılar)
+        repo.updateWords(today.map { it.copy(repetitionCount = 1, nextReviewDate = time.nowMillis() + 1) })
+
+        val again = repo.getOrCreateWordsForDay(time.today(), WordLevel.A1, 10)
+        assertEquals(today.map { it.id }, again.map { it.id })
+        assertTrue("Güncel SM-2 durumu okunur", again.all { it.repetitionCount == 1 })
+        assertTrue("Önizleme bugünün kelimelerini içermez",
+            repo.getUpcomingWords(time.today(), WordLevel.A1, 10).none { w -> today.any { it.id == w.id } })
+    }
+
+    @Test
+    fun calisilmayanGununKelimeleriErtesiGuneDevreder() = runTest {
+        db.insertTestWords((1..30).map { testWord(it) })
+        val yesterday = repo.getOrCreateWordsForDay(time.today(), WordLevel.A1, 10).map { it.id }
+
+        time.advanceDays(1) // dün kartlara bakıldı ama quiz yapılmadı
+        val today = repo.getOrCreateWordsForDay(time.today(), WordLevel.A1, 10).map { it.id }
+
+        assertEquals("Çalışılmamış kelimeler atlanmaz, aynı liste gelir", yesterday, today)
+    }
+
+    @Test
+    fun gunIcindeHedefDegisseDeListeSabitKalir() = runTest {
+        db.insertTestWords((1..30).map { testWord(it) })
+        val ten = repo.getOrCreateWordsForDay(time.today(), WordLevel.A1, 10)
+        val stillTen = repo.getOrCreateWordsForDay(time.today(), WordLevel.A1, 20)
+        assertEquals(ten.map { it.id }, stillTen.map { it.id })
     }
 
     @Test

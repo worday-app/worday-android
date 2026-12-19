@@ -12,6 +12,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.wordayapp.worday.data.local.database.WordayDatabase
 import com.wordayapp.worday.data.local.database.migration.ALL_MIGRATIONS
 import com.wordayapp.worday.data.local.database.migration.MIGRATION_1_2
+import com.wordayapp.worday.data.local.database.migration.MIGRATION_2_3
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -106,7 +107,7 @@ class MigrationTest {
         assertEquals(
             "Çalışılmamış kelimeler (kaydedilmiş olsa bile) yeni kelime havuzunda kalır",
             setOf(2, 4),
-            dao.getDailyWords("A1", 10, 0).first().map { it.id }.toSet(),
+            dao.getOrCreateWordsForDay(day = 1, level = "A1", count = 10).map { it.id }.toSet(),
         )
         val untouched = dao.getWordById(4)!!
         assertEquals(2.5f, untouched.easeFactor)
@@ -146,6 +147,26 @@ class MigrationTest {
         assertEquals(12, room.userProgressDao().getProgress()!!.currentStreak)
         assertEquals(2, room.wordDao().getTotalWordCount())
         room.close()
+    }
+
+    @Test
+    fun v2denV3eIlerlemeKorunurGununListesiTablosuEklenir() {
+        helper.createDatabase(TEST_DB, 2).apply {
+            execSQL("INSERT INTO words (id, english, turkish, definition, ipa, exampleSentence1, exampleSentence2, level, type) VALUES (1, 'apple', 'elma', '', '', '', '', 'A1', 'NOUN')")
+            execSQL("INSERT INTO word_progress (wordId, easeFactor, intervalDays, repetitionCount, isLearned, isSaved, nextReviewDate) VALUES (1, 2.5, 6, 2, 0, 1, 500)")
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 3, true, MIGRATION_2_3)
+
+        db.query("SELECT repetitionCount, isSaved, nextReviewDate FROM word_progress WHERE wordId = 1").use { c ->
+            assertTrue(c.moveToFirst())
+            assertEquals(2, c.getInt(0))
+            assertEquals(1, c.getInt(1))
+            assertEquals(500L, c.getLong(2))
+        }
+        db.query("SELECT COUNT(*) FROM daily_words").use { c -> c.moveToFirst(); assertEquals(0, c.getInt(0)) }
+        db.close()
     }
 
     private fun openWithRoom(): WordayDatabase =
