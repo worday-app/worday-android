@@ -17,6 +17,7 @@ fun QuizResultScreen(
     correctCount: Int,
     totalWords: Int,
     isPassed: Boolean,
+    isPractice: Boolean = false,
     onNavigateHome: () -> Unit,
     onRetry: () -> Unit,
 ) {
@@ -36,8 +37,11 @@ fun QuizResultScreen(
         )
 
         Text(
-            text = if (isPassed) "Günü tamamladın, serin devam ediyor! 🔥"
-            else "Geçmek için en az %60 doğru gerekiyor. Aynı kelimelerle tekrar deneyebilirsin.",
+            text = when {
+                isPractice -> "Pratik bitti. Serin ve kelime ilerlemen değişmedi."
+                isPassed -> "Günü tamamladın, serin devam ediyor! 🔥"
+                else -> "Geçmek için en az %60 doğru gerekiyor. Aynı kelimelerle tekrar deneyebilirsin."
+            },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
             textAlign = TextAlign.Center
@@ -45,7 +49,10 @@ fun QuizResultScreen(
 
         Spacer(modifier = Modifier.weight(1f))
 
-        if (isPassed) {
+        if (isPractice) {
+            WordayButton(text = "Tekrar pratik yap", onClick = onRetry)
+            WordayOutlinedButton(text = "Ana sayfaya dön", onClick = onNavigateHome)
+        } else if (isPassed) {
             WordayButton(text = "Ana sayfaya dön", onClick = onNavigateHome)
         } else {
             WordayButton(text = "Tekrar dene", onClick = onRetry)

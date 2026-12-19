@@ -134,17 +134,28 @@
 - [ ] Due kelime sorgusu `Flow` içinde `now`'u sabit yakalamamalı (şu an `System.currentTimeMillis()` akış oluşturulurken bir kez alınıyor) → `now` parametresiyle her açılışta yeniden sorgu.
 
 ### US-08 · Kelime havuzu offset modelinin yeniden tasarımı
-**Öncelik:** M · **SP:** 5 · **Modül:** `:core:data`
+**Durum:** ✅ Tamamlandı (19.12.2026, Sprint 2)  
+**Öncelik:** M · **SP:** 5 · **Modül:** `:core:data`, `:core:domain`, `:feature:learn`, `:feature:quiz`
 
 > **Bir** kullanıcı olarak, **seviyemdeki hiçbir kelimenin atlanmamasını istiyorum.**
 
-**Tespit:** Quizde doğru bilinen kelimeler `repetitionCount = 0` filtresinden düşüyor; üstüne `wordOffset += goal` uygulanıyor → her gün `goal` kadar görülmemiş kelime atlanıyor.
+**Tespit:** Quizde doğru bilinen kelimeler `repetitionCount = 0` filtresinden düşüyor; üstüne `wordOffset += goal` uygulanıyor → her gün `goal` kadar görülmemiş kelime atlanıyor. (Sprint 1'de offset fiilen 0'a çekilmişti; ancak günün listesi hiçbir yerde saklanmadığı için quiz bitince bugünün kelimeleri kayboluyordu.)
 
 **Kabul Kriterleri**
-- [ ] Offset kaldırılır; günün kelimeleri "henüz tanıtılmamış" (`introducedAt IS NULL`) kelimelerden sabit sırayla `LIMIT goal` ile seçilir.
-- [ ] Gün başında seçilen kelime id'leri saklanır (`daily_words` tablosu veya `introducedAt = bugün`), böylece gün içinde liste değişmez.
-- [ ] Yanlış bilinen kelime tekrar havuzuna (SM-2, 1 gün) girer, yeni kelime havuzuna geri dönmez.
-- [ ] Mevcut kullanıcılar için Room migration.
+- [x] Offset kaldırılır; günün kelimeleri hiç çalışılmamış (`word_progress.nextReviewDate = 0` / satır yok) kelimelerden sabit sırayla `LIMIT goal` ile seçilir.
+- [x] Gün başında seçilen kelime id'leri saklanır (`daily_words(day, wordId)`), böylece gün içinde liste değişmez.
+- [x] Yanlış bilinen kelime tekrar havuzuna (SM-2, 1 gün) girer, yeni kelime havuzuna geri dönmez.
+- [x] Mevcut kullanıcılar için Room migration (v2 → v3).
+
+**Ek (kullanıcı geri bildirimi, 19.12.2026):** Günün quizi geçildikten sonra bugünün kelimeleri tekrar çalışılabilir:
+- Home'da "Kelimelere tekrar bak" (Learn) ve "Pratik quiz" butonları.
+- Pratik quiz SM-2'ye, seriye ve istatistiklere yazılmaz; sonuç ekranında "Pratik bitti" + "Tekrar pratik yap".
+- Dün bitirilmemiş kelimeler ertesi günün listesine devreder (atlanmaz).
+- Gün içinde seviye/hedef değişse de o günün listesi sabit kalır; yeni ayar ertesi gün geçerli olur.
+
+**Doğrulama:** 70 birim, 32 veri katmanı (5 yeni), 3 UI testi (quiz akışı pratik adımıyla genişletildi).
+
+**Kalan:** `user_progress.wordOffset` / `todayOffset` sütunları artık kullanılmıyor; bir sonraki şema değişikliğinde kaldırılabilir.
 
 ### US-09 · Kart kaydırma yönünün öğrenmeye yansıtılması
 **Öncelik:** S · **SP:** 3 · **Modül:** `:feature:learn`

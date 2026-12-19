@@ -7,7 +7,7 @@ import com.wordayapp.worday.domain.model.Word
 import com.wordayapp.worday.domain.repository.UserProgressRepository
 import com.wordayapp.worday.domain.time.TimeProvider
 import com.wordayapp.worday.domain.time.isToday
-import com.wordayapp.worday.domain.usecase.GetDailyWordsUseCase
+import com.wordayapp.worday.domain.usecase.GetTodayWordsUseCase
 import com.wordayapp.worday.domain.usecase.GetUserProgressUseCase
 import com.wordayapp.worday.domain.usecase.SaveWordUseCase
 import com.wordayapp.worday.ui.tts.TtsHelper
@@ -19,6 +19,7 @@ import javax.inject.Inject
 /**
  * Günün kelimelerinin ayrıntılı görünümü (tanım, örnek, telaffuz, kaydetme).
  * Home'daki kart akışıyla aynı kelime setini ve aynı ilerleme sayacını (todaySeenCount) kullanır.
+ * Günün quizi bittiyse [LearnState.isTodayCompleted] true olur ve ekran tekrar çalışma modunda açılır.
  */
 data class LearnState(
     val wordsState: UiState<List<Word>> = UiState.Loading,
@@ -38,7 +39,7 @@ data class LearnState(
 
 @HiltViewModel
 class LearnViewModel @Inject constructor(
-    private val getDailyWords: GetDailyWordsUseCase,
+    private val getTodayWords: GetTodayWordsUseCase,
     private val getUserProgress: GetUserProgressUseCase,
     private val saveWord: SaveWordUseCase,
     private val userProgressRepository: UserProgressRepository,
@@ -57,13 +58,13 @@ class LearnViewModel @Inject constructor(
         viewModelScope.launch {
             runCatching {
                 val progress = getUserProgress().first()
-                if (timeProvider.isToday(progress.lastQuizCompletedDate)) {
-                    _state.update { it.copy(isTodayCompleted = true, wordsState = UiState.Success(emptyList())) }
-                    return@launch
-                }
-                val words = getDailyWords(progress.level, progress.dailyGoal, 0).first()
+                // Quiz bittiyse de bugünün kelimeleri gösterilir: tekrar çalışma (ilerlemeyi etkilemez).
+                val completed = timeProvider.isToday(progress.lastQuizCompletedDate)
+                val words = getTodayWords(progress)
                 val seen = if (timeProvider.isToday(progress.lastDayStartDate)) progress.todaySeenCount else 0
-                _state.update { it.copy(wordsState = UiState.Success(words), seenCount = seen) }
+                _state.update {
+                    it.copy(wordsState = UiState.Success(words), seenCount = seen, isTodayCompleted = completed)
+                }
             }.onFailure {
                 _state.update { it.copy(wordsState = UiState.Error("Kelimeler yüklenemedi")) }
             }
@@ -79,7 +80,7 @@ class LearnViewModel @Inject constructor(
             if (next >= s.totalWords) it.copy(isFinished = true, seenCount = newSeen)
             else it.copy(currentIndex = next, seenCount = newSeen)
         }
-        if (newSeen != s.seenCount) {
+        if (newSeen != s.seenCount && !s.isTodayCompleted) {
             viewModelScope.launch { userProgressRepository.updateTodaySeenCount(newSeen) }
         }
     }

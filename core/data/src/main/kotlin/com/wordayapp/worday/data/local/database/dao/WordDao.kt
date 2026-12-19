@@ -44,15 +44,49 @@ abstract class WordDao {
     )
     abstract fun getWordsDueForReview(now: Long): Flow<List<WordWithProgress>>
 
+    // ---------- Günün kelimeleri (US-08) ----------
+
+    /** O güne atanmış kelimeler; quiz bitse (kelimeler çalışılmış olsa) bile aynı liste döner. */
+    @Query("SELECT $WORD_WITH_PROGRESS INNER JOIN daily_words d ON d.wordId = w.id WHERE d.day = :day ORDER BY $POOL_ORDER")
+    abstract suspend fun getWordsForDay(day: Long): List<WordWithProgress>
+
+    @Query("SELECT COUNT(*) FROM daily_words WHERE day = :day")
+    protected abstract suspend fun countWordsForDay(day: Long): Int
+
+    /** Havuzun başındaki [count] kelimeyi o güne atar: seviyedeki hiç çalışılmamış kelimeler, sabit sırayla. */
+    @Query(
+        """
+        INSERT OR IGNORE INTO daily_words (day, wordId)
+        SELECT :day, w.id FROM words w LEFT JOIN word_progress p ON p.wordId = w.id
+        WHERE w.level = :level AND COALESCE(p.nextReviewDate, 0) = 0
+        ORDER BY $POOL_ORDER
+        LIMIT :count
+        """
+    )
+    protected abstract suspend fun assignNewWords(day: Long, level: String, count: Int)
+
+    /**
+     * Günün listesini döner; gün için henüz liste yoksa oluşturur. Tek transaction'da çalıştığı için
+     * Home, Learn ve Quiz aynı anda çağırsa da tek bir liste oluşur.
+     * Dün bitirilmemiş (çalışılmamış) kelimeler havuzda kaldığı için bugünün listesine yeniden girer; atlanan kelime olmaz.
+     */
+    @Transaction
+    open suspend fun getOrCreateWordsForDay(day: Long, level: String, count: Int): List<WordWithProgress> {
+        if (countWordsForDay(day) == 0) assignNewWords(day, level, count)
+        return getWordsForDay(day)
+    }
+
+    /** Sıradaki yeni kelimeler (önizleme): [day] gününün listesinde olmayan, hiç çalışılmamış kelimeler. */
     @Query(
         """
         SELECT $WORD_WITH_PROGRESS
         WHERE w.level = :level AND COALESCE(p.nextReviewDate, 0) = 0
-        ORDER BY (w.id * 2654435761) % 999999937, w.id
-        LIMIT :count OFFSET :offset
+          AND w.id NOT IN (SELECT wordId FROM daily_words WHERE day = :day)
+        ORDER BY $POOL_ORDER
+        LIMIT :count
         """
     )
-    abstract fun getDailyWords(level: String, count: Int, offset: Int): Flow<List<WordWithProgress>>
+    abstract suspend fun getUpcomingWords(day: Long, level: String, count: Int): List<WordWithProgress>
 
     @Query(
         """
@@ -126,6 +160,9 @@ abstract class WordDao {
             COALESCE(p.isLearned, 0) AS isLearned,
             COALESCE(p.isSaved, 0) AS isSaved,
             COALESCE(p.nextReviewDate, 0) AS nextReviewDate"""
+
+        /** Yeni kelime havuzunun sırası: herkes için aynı, ama alfabetik olmayan karışık sıra. */
+        private const val POOL_ORDER = "(w.id * 2654435761) % 999999937, w.id"
 
         /** "SELECT" sonrası: içerik + ilerleme, ilerleme satırı olmasa da her kelime gelir. */
         private const val WORD_WITH_PROGRESS =

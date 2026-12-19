@@ -3,11 +3,12 @@ package com.wordayapp.worday.feature.quiz.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wordayapp.worday.domain.model.Word
+import com.wordayapp.worday.domain.rules.QuizRules
 import com.wordayapp.worday.domain.time.TimeProvider
 import com.wordayapp.worday.domain.time.isToday
 import com.wordayapp.worday.domain.time.today
 import com.wordayapp.worday.domain.usecase.CompleteQuizUseCase
-import com.wordayapp.worday.domain.usecase.GetDailyWordsUseCase
+import com.wordayapp.worday.domain.usecase.GetTodayWordsUseCase
 import com.wordayapp.worday.domain.usecase.GetUserProgressUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -28,7 +29,8 @@ data class QuizState(
     val selectedChoiceIndex: Int? = null,
     val correctChoiceIndex: Int = 0,
     val choices: List<String> = emptyList(),
-    val isAlreadyCompleted: Boolean = false,
+    /** Günün quizi zaten geçildi: bu tur pratik — SM-2'ye, seriye ve istatistiklere yazılmaz. */
+    val isPractice: Boolean = false,
     val loadError: Boolean = false,
 ) {
     val currentWord: Word? get() = words.getOrNull(currentIndex)
@@ -36,12 +38,12 @@ data class QuizState(
     val correctCount: Int get() = answers.count { it.value }
     val wrongCount: Int get() = answers.count { !it.value }
     val progress: Float get() = if (totalWords == 0) 0f else currentIndex.toFloat() / totalWords.toFloat()
-    val isEmpty: Boolean get() = !isLoading && !isAlreadyCompleted && words.isEmpty()
+    val isEmpty: Boolean get() = !isLoading && words.isEmpty()
 }
 
 @HiltViewModel
 class QuizViewModel @Inject constructor(
-    private val getDailyWords: GetDailyWordsUseCase,
+    private val getTodayWords: GetTodayWordsUseCase,
     private val getUserProgress: GetUserProgressUseCase,
     private val completeQuiz: CompleteQuizUseCase,
     private val timeProvider: TimeProvider,
@@ -60,13 +62,9 @@ class QuizViewModel @Inject constructor(
         viewModelScope.launch {
             runCatching {
                 val progress = getUserProgress().first()
-                if (timeProvider.isToday(progress.lastQuizCompletedDate)) {
-                    _state.update { it.copy(isLoading = false, isAlreadyCompleted = true) }
-                    return@launch
-                }
-                val words = getDailyWords(progress.level, progress.dailyGoal, 0).first()
-                    .shuffled(Random(daySeed))
-                _state.update { it.copy(words = words, isLoading = false) }
+                val practice = timeProvider.isToday(progress.lastQuizCompletedDate)
+                val words = getTodayWords(progress).shuffled(Random(daySeed))
+                _state.update { it.copy(words = words, isLoading = false, isPractice = practice) }
                 if (words.isNotEmpty()) prepareQuestion(0)
             }.onFailure {
                 _state.update { it.copy(isLoading = false, loadError = true) }
@@ -123,6 +121,14 @@ class QuizViewModel @Inject constructor(
         val s = _state.value
         if (s.isFinishing || s.isFinished) return
         _state.update { it.copy(isFinishing = true) }
+
+        if (s.isPractice) {
+            // Pratik: hiçbir şey kaydedilmez, sadece sonuç gösterilir.
+            _state.update {
+                it.copy(isFinishing = false, isFinished = true, isPassed = QuizRules.isPassed(s.correctCount, s.totalWords))
+            }
+            return
+        }
 
         viewModelScope.launch {
             val answers = s.words.mapNotNull { w -> s.answers[w.id]?.let { w to it } }

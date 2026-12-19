@@ -184,9 +184,9 @@ fun WordayNavGraph(
                 val quizViewModel: QuizViewModel = hiltViewModel(backStackEntry)
                 QuizScreen(
                     viewModel = quizViewModel,
-                    onNavigateToResult = { correctCount, totalWords, isPassed ->
+                    onNavigateToResult = { correctCount, totalWords, isPassed, isPractice ->
                         navController.navigate(
-                            Screen.QuizResult.createRoute(correctCount, totalWords, isPassed)
+                            Screen.QuizResult.createRoute(correctCount, totalWords, isPassed, isPractice)
                         ) {
                             // Bitmiş quiz yığında kalırsa geri tuşu tekrar sonuca yönlendirir.
                             popUpTo(Screen.Quiz.route) { inclusive = true }
@@ -201,16 +201,19 @@ fun WordayNavGraph(
                 arguments = listOf(
                     navArgument("correctCount") { type = NavType.IntType },
                     navArgument("totalWords") { type = NavType.IntType },
-                    navArgument("isPassed") { type = NavType.BoolType }   // ← YENİ
+                    navArgument("isPassed") { type = NavType.BoolType },
+                    navArgument("practice") { type = NavType.BoolType; defaultValue = false },
                 )
             ) { backStackEntry ->
                 val correctCount = backStackEntry.arguments?.getInt("correctCount") ?: 0
                 val totalWords = backStackEntry.arguments?.getInt("totalWords") ?: 1
                 val isPassed = backStackEntry.arguments?.getBoolean("isPassed") ?: false
+                val isPractice = backStackEntry.arguments?.getBoolean("practice") ?: false
                 QuizResultScreen(
                     correctCount = correctCount,
                     totalWords = totalWords,
                     isPassed = isPassed,
+                    isPractice = isPractice,
                     onNavigateHome = {
                         navController.navigate(Screen.Home.route) {
                             popUpTo(Screen.Home.route) { inclusive = true }

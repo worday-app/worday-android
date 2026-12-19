@@ -8,6 +8,7 @@ import com.wordayapp.worday.data.local.database.dao.DailySessionDao
 import com.wordayapp.worday.data.local.database.dao.UserProgressDao
 import com.wordayapp.worday.data.local.database.dao.WordDao
 import com.wordayapp.worday.data.local.database.entity.DailySessionEntity
+import com.wordayapp.worday.data.local.database.entity.DailyWordEntity
 import com.wordayapp.worday.data.local.database.entity.UserProgressEntity
 import com.wordayapp.worday.data.local.database.entity.WordEntity
 import com.wordayapp.worday.data.local.database.entity.WordProgressEntity
@@ -16,6 +17,7 @@ import com.wordayapp.worday.data.local.database.entity.WordProgressEntity
     entities = [
         WordEntity::class,
         WordProgressEntity::class,
+        DailyWordEntity::class,
         UserProgressEntity::class,
         DailySessionEntity::class
     ],
@@ -33,6 +35,6 @@ abstract class WordayDatabase : RoomDatabase() {
          * Şema değişirse: VERSION'ı artır, `migration/` altına Migration yaz, `ALL_MIGRATIONS`'a ekle,
          * `assets/worday.db`'yi yeni şemayla yeniden üret (bkz. `core/data/tools/build_asset_db.py`).
          */
-        const val VERSION = 2
+        const val VERSION = 3
     }
 }
