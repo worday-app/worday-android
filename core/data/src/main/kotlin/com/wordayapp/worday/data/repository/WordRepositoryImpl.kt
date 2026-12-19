@@ -10,6 +10,7 @@ import com.wordayapp.worday.domain.repository.WordRepository
 import com.wordayapp.worday.domain.time.TimeProvider
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.time.LocalDate
 import javax.inject.Inject
 
 class WordRepositoryImpl @Inject constructor(
@@ -22,8 +23,11 @@ class WordRepositoryImpl @Inject constructor(
             list.map { it.toDomain() }
         }
 
-    override fun getDailyWords(level: WordLevel, count: Int, offset: Int): Flow<List<Word>> =
-        wordDao.getDailyWords(level.name, count, offset).map { list -> list.map { it.toDomain() } }
+    override suspend fun getOrCreateWordsForDay(day: LocalDate, level: WordLevel, count: Int): List<Word> =
+        wordDao.getOrCreateWordsForDay(day.toEpochDay(), level.name, count).map { it.toDomain() }
+
+    override suspend fun getUpcomingWords(day: LocalDate, level: WordLevel, count: Int): List<Word> =
+        wordDao.getUpcomingWords(day.toEpochDay(), level.name, count).map { it.toDomain() }
 
     override fun getSavedWords(): Flow<List<Word>> =
         wordDao.getSavedWords().map { list -> list.map { it.toDomain() } }

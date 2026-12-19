@@ -26,13 +26,13 @@ fun LearnScreen(
     val state by viewModel.state.collectAsState()
 
     when {
-        state.isTodayCompleted -> {
+        state.isFinished && state.isTodayCompleted -> {
             MessageContent(
-                emoji = "🎉",
-                title = "Bugünü tamamladın!",
-                message = "Yarın yeni kelimeler seni bekliyor.",
-                buttonText = "Ana sayfaya dön",
-                onClick = onNavigateBack
+                emoji = "🔁",
+                title = "Tekrarı bitirdin!",
+                message = "İstersen pratik quiz yap. Serin ve ilerlemen etkilenmez.",
+                buttonText = "Pratik quiz",
+                onClick = onNavigateToQuiz
             )
             return
         }

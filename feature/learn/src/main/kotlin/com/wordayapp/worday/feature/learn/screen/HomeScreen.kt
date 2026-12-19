@@ -27,6 +27,7 @@ import com.wordayapp.worday.feature.learn.component.StreakBadge
 import com.wordayapp.worday.feature.learn.component.WordRowItem
 import com.wordayapp.worday.feature.learn.viewmodel.HomeViewModel
 import com.wordayapp.worday.ui.component.WordayButton
+import com.wordayapp.worday.ui.component.WordayOutlinedButton
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -109,6 +110,19 @@ fun HomeScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
                         )
+                        if (state.todayWords.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                text = "Bugünün ${state.todayWords.size} kelimesine tekrar çalışabilirsin. " +
+                                    "Serin ve ilerlemen etkilenmez.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            WordayButton(text = "Kelimelere tekrar bak", onClick = onNavigateToLearn)
+                            WordayOutlinedButton(text = "Pratik quiz", onClick = onNavigateToQuiz)
+                        }
                     }
                 }
             }
@@ -207,7 +221,7 @@ fun HomeScreen(
                     ) {
                         Text(text = "🔒", fontSize = 28.sp)
                         Text(
-                            text = "Bugünü tamamla",
+                            text = if (state.todayQuizCompleted) "Yarın açılacak" else "Bugünü tamamla",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
                         )

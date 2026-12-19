@@ -52,6 +52,3 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_word_progress_isSaved` ON `word_progress` (`isSaved`)")
     }
 }
-
-/** Uygulamanın bildiği tüm migration'lar; DatabaseModule ve testler aynı listeyi kullanır. */
-val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2)

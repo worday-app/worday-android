@@ -15,42 +15,15 @@ import com.wordayapp.worday.ui.component.LoadingIndicator
 @Composable
 fun QuizScreen(
     viewModel: QuizViewModel,
-    onNavigateToResult: (Int, Int, Boolean) -> Unit,
+    onNavigateToResult: (correct: Int, total: Int, isPassed: Boolean, isPractice: Boolean) -> Unit,
     onNavigateBack: () -> Unit
 ) {
     val state by viewModel.state.collectAsState()
 
     LaunchedEffect(state.isFinished) {
         if (state.isFinished) {
-            onNavigateToResult(state.correctCount, state.totalWords, state.isPassed)
+            onNavigateToResult(state.correctCount, state.totalWords, state.isPassed, state.isPractice)
         }
-    }
-
-    // Bugün zaten tamamlandı
-    if (state.isAlreadyCompleted) {
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.padding(32.dp)
-            ) {
-                Text("🎉", fontSize = androidx.compose.ui.unit.TextUnit(48f, androidx.compose.ui.unit.TextUnitType.Sp))
-                Text(
-                    text = "Bugünü zaten tamamladın!",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                Text(
-                    text = "Yarın yeni kelimeler seni bekliyor.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
-                )
-            }
-        }
-        return
     }
 
     if (state.isLoading || state.isFinishing) {
@@ -94,7 +67,7 @@ fun QuizScreen(
                     Icon(Icons.Filled.Close, contentDescription = "Quizden çık")
                 }
                 Text(
-                text = "Quiz · ${state.currentIndex + 1} / ${state.totalWords}",
+                text = "${if (state.isPractice) "Pratik" else "Quiz"} · ${state.currentIndex + 1} / ${state.totalWords}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
             )

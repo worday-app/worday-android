@@ -19,9 +19,9 @@ sealed class Screen(val route: String) {
         fun createRoute(wordId: Int) = "word_detail/$wordId"
     }
 
-    object QuizResult : Screen("quiz_result/{correctCount}/{totalWords}/{isPassed}") {
-        fun createRoute(correctCount: Int, totalWords: Int, isPassed: Boolean) =
-            "quiz_result/$correctCount/$totalWords/$isPassed"
+    object QuizResult : Screen("quiz_result/{correctCount}/{totalWords}/{isPassed}?practice={practice}") {
+        fun createRoute(correctCount: Int, totalWords: Int, isPassed: Boolean, isPractice: Boolean = false) =
+            "quiz_result/$correctCount/$totalWords/$isPassed?practice=$isPractice"
     }
 
     object LevelSelection : Screen("level_selection")

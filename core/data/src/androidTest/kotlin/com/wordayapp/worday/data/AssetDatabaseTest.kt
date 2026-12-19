@@ -54,8 +54,8 @@ class AssetDatabaseTest {
         assertTrue(db.wordDao().getSavedWords().first().isEmpty())
         assertEquals(null, db.userProgressDao().getProgress())
 
-        for (level in WordLevel.WITH_CONTENT) {
-            val words = db.wordDao().getDailyWords(level.name, 10, 0).first()
+        WordLevel.WITH_CONTENT.forEachIndexed { day, level ->
+            val words = db.wordDao().getOrCreateWordsForDay(day.toLong(), level.name, 10)
             assertEquals("$level seviyesinde günün kelimeleri gelmeli", 10, words.size)
         }
     }

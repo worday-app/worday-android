@@ -8,7 +8,8 @@ import com.wordayapp.worday.domain.model.Word
 import com.wordayapp.worday.domain.repository.UserProgressRepository
 import com.wordayapp.worday.domain.time.TimeProvider
 import com.wordayapp.worday.domain.time.isToday
-import com.wordayapp.worday.domain.usecase.GetDailyWordsUseCase
+import com.wordayapp.worday.domain.usecase.GetTodayWordsUseCase
+import com.wordayapp.worday.domain.usecase.GetUpcomingWordsUseCase
 import com.wordayapp.worday.domain.usecase.GetUserProgressUseCase
 import com.wordayapp.worday.domain.usecase.GetWordsDueForReviewUseCase
 import com.wordayapp.worday.domain.usecase.SaveWordUseCase
@@ -44,7 +45,8 @@ data class HomeState(
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val getUserProgress: GetUserProgressUseCase,
-    private val getDailyWords: GetDailyWordsUseCase,
+    private val getTodayWords: GetTodayWordsUseCase,
+    private val getUpcomingWords: GetUpcomingWordsUseCase,
     private val getWordsDueForReview: GetWordsDueForReviewUseCase,
     private val saveWord: SaveWordUseCase,
     private val userProgressRepository: UserProgressRepository,
@@ -94,9 +96,9 @@ class HomeViewModel @Inject constructor(
             val goal = progress.dailyGoal
             val completed = timeProvider.isToday(progress.lastQuizCompletedDate)
 
-            // Bugün tamamlandıysa havuzun başı artık yarının kelimeleridir.
-            val todayWords = if (completed) emptyList() else getDailyWords(progress.level, goal, 0).first()
-            val tomorrowWords = getDailyWords(progress.level, goal, if (completed) 0 else goal).first()
+            // Günün listesi saklı: quiz bittikten sonra da aynı kelimeler gelir (tekrar çalışma için).
+            val todayWords = getTodayWords(progress)
+            val tomorrowWords = getUpcomingWords(progress)
 
             _state.update {
                 it.copy(
