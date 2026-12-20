@@ -9,6 +9,7 @@ import com.wordayapp.worday.domain.model.DailySession
 import com.wordayapp.worday.domain.model.UserProgress
 import com.wordayapp.worday.domain.model.WordLevel
 import com.wordayapp.worday.domain.repository.UserProgressRepository
+import com.wordayapp.worday.domain.rules.DailyGoal
 import com.wordayapp.worday.domain.rules.StreakRules
 import com.wordayapp.worday.domain.time.TimeProvider
 import com.wordayapp.worday.domain.time.startOfTodayMillis
@@ -50,13 +51,18 @@ class UserProgressRepositoryImpl @Inject constructor(
         )
     }
 
-    /** İlk açılışta varsayılan satırı oluşturur; içeriği olmayan seviyeleri (C2) desteklenen en üst seviyeye çeker. */
+    /**
+     * İlk açılışta varsayılan satırı oluşturur; içeriği olmayan seviyeleri (C2) desteklenen en üst seviyeye,
+     * artık sunulmayan günlük hedefleri (20) en yüksek seçeneğe çeker.
+     */
     private suspend fun ensureProgressRow() {
         userProgressDao.insertIfAbsent(UserProgress.createDefault().toEntity())
         val stored = userProgressDao.getProgress() ?: return
         if (parseLevel(stored.level) !in WordLevel.WITH_CONTENT) {
             userProgressDao.updateLevel(WordLevel.HIGHEST_WITH_CONTENT.name)
         }
+        val goal = DailyGoal.normalize(stored.dailyGoal)
+        if (goal != stored.dailyGoal) userProgressDao.updateDailyGoal(goal)
     }
 
     override suspend fun updateProgress(progress: UserProgress) {
@@ -84,13 +90,16 @@ class UserProgressRepositoryImpl @Inject constructor(
         if (effective != stored.currentStreak) userProgressDao.resetStreak()
     }
 
-    override suspend fun recordQuizResult(correct: Int, total: Int, passed: Boolean) {
+    override suspend fun recordQuizResult(correct: Int, total: Int, passed: Boolean) =
+        recordLessonResult(correct, total, passed, wordsStudied = total)
+
+    override suspend fun recordLessonResult(correct: Int, total: Int, passed: Boolean, wordsStudied: Int) {
         val now = timeProvider.nowMillis()
         userProgressDao.addAnswers(correct, total, now)
         recordDailySession(
             DailySession(
                 date = now,
-                wordsStudied = total,
+                wordsStudied = wordsStudied,
                 correctAnswers = correct,
                 totalAnswers = total,
                 isCompleted = passed,

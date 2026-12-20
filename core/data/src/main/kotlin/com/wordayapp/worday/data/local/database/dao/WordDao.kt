@@ -53,13 +53,21 @@ abstract class WordDao {
     @Query("SELECT COUNT(*) FROM daily_words WHERE day = :day")
     protected abstract suspend fun countWordsForDay(day: Long): Int
 
-    /** Havuzun başındaki [count] kelimeyi o güne atar: seviyedeki hiç çalışılmamış kelimeler, sabit sırayla. */
+    /**
+     * Havuzun başındaki [count] kelimeyi o güne atar: seviyedeki hiç çalışılmamış kelimeler, sabit sırayla.
+     *
+     * Katalogda aynı İngilizce kelime farklı türlerde ayrı kayıt olabilir (`advance` sıfat/isim/fiil; bkz. US-41).
+     * Aynı gün aynı kelime iki kez gelmesin diye her İngilizce kelimeden tek kayıt (en küçük id) alınır;
+     * bir anlamı zaten çalışılmış kelimenin diğer kayıtları da yeni kelime olarak gelmez.
+     */
     @Query(
         """
         INSERT OR IGNORE INTO daily_words (day, wordId)
-        SELECT :day, w.id FROM words w LEFT JOIN word_progress p ON p.wordId = w.id
+        SELECT :day, MIN(w.id) FROM words w LEFT JOIN word_progress p ON p.wordId = w.id
         WHERE w.level = :level AND COALESCE(p.nextReviewDate, 0) = 0
-        ORDER BY $POOL_ORDER
+          AND lower(w.english) NOT IN ($STUDIED_ENGLISH)
+        GROUP BY lower(w.english)
+        ORDER BY $GROUP_ORDER
         LIMIT :count
         """
     )
@@ -76,17 +84,42 @@ abstract class WordDao {
         return getWordsForDay(day)
     }
 
-    /** Sıradaki yeni kelimeler (önizleme): [day] gününün listesinde olmayan, hiç çalışılmamış kelimeler. */
+    /**
+     * Sıradaki yeni kelimeler (önizleme): [assignNewWords] ile aynı kurallar, ama [day] gününün listesindeki
+     * kelimeler (ve aynı İngilizceyi taşıyan diğer kayıtları) hariç.
+     */
     @Query(
         """
         SELECT $WORD_WITH_PROGRESS
-        WHERE w.level = :level AND COALESCE(p.nextReviewDate, 0) = 0
-          AND w.id NOT IN (SELECT wordId FROM daily_words WHERE day = :day)
+        WHERE w.id IN (
+            SELECT MIN(w.id) FROM words w LEFT JOIN word_progress p ON p.wordId = w.id
+            WHERE w.level = :level AND COALESCE(p.nextReviewDate, 0) = 0
+              AND lower(w.english) NOT IN ($STUDIED_ENGLISH)
+              AND lower(w.english) NOT IN (
+                  SELECT lower(dw.english) FROM daily_words d INNER JOIN words dw ON dw.id = d.wordId WHERE d.day = :day
+              )
+            GROUP BY lower(w.english)
+            ORDER BY $GROUP_ORDER
+            LIMIT :count
+        )
         ORDER BY $POOL_ORDER
-        LIMIT :count
         """
     )
     abstract suspend fun getUpcomingWords(day: Long, level: String, count: Int): List<WordWithProgress>
+
+    /**
+     * Çeldirici adayları: aynı seviyeden kelimeler, gün bazlı [seed] ile karışık ama tekrarlanabilir sırada
+     * (aynı gün aynı adaylar → "Tekrar dene" aynı şıkları üretir).
+     */
+    @Query(
+        """
+        SELECT $WORD_WITH_PROGRESS
+        WHERE w.level = :level
+        ORDER BY ((w.id + :seed) * 2654435761) % 999999937, w.id
+        LIMIT :limit
+        """
+    )
+    abstract suspend fun getDistractorCandidates(level: String, seed: Long, limit: Int): List<WordWithProgress>
 
     @Query(
         """
@@ -163,6 +196,13 @@ abstract class WordDao {
 
         /** Yeni kelime havuzunun sırası: herkes için aynı, ama alfabetik olmayan karışık sıra. */
         private const val POOL_ORDER = "(w.id * 2654435761) % 999999937, w.id"
+
+        /** Gruplanmış (her İngilizce kelimeden tek kayıt) havuzun sırası; [POOL_ORDER] ile aynı karışım. */
+        private const val GROUP_ORDER = "(MIN(w.id) * 2654435761) % 999999937, MIN(w.id)"
+
+        /** Bir anlamı çalışılmış (tekrar takviminde olan) İngilizce kelimeler. */
+        private const val STUDIED_ENGLISH =
+            "SELECT lower(sw.english) FROM word_progress sp INNER JOIN words sw ON sw.id = sp.wordId WHERE sp.nextReviewDate > 0"
 
         /** "SELECT" sonrası: içerik + ilerleme, ilerleme satırı olmasa da her kelime gelir. */
         private const val WORD_WITH_PROGRESS =

@@ -22,6 +22,12 @@ interface UserProgressRepository {
      */
     suspend fun recordQuizResult(correct: Int, total: Int, passed: Boolean)
 
+    /**
+     * Ders sonucu: [correct]/[total] adım (10 kelime × 5 aşama = 50), [wordsStudied] kelime.
+     * Geçildiyse seri günceller. [recordQuizResult] ile aynı kurallar; tek fark günlük oturuma yazılan kelime sayısı.
+     */
+    suspend fun recordLessonResult(correct: Int, total: Int, passed: Boolean, wordsStudied: Int)
+
     suspend fun startNewDay()
     suspend fun updateTodaySeenCount(count: Int)
 }
