@@ -146,4 +146,12 @@ class UserProgressRepositoryTest {
         db.insertTestWords((1..5).map { testWord(it, isLearned = it <= 3, repetitionCount = 3) })
         assertEquals(3, progress().totalWordsLearned)
     }
+
+    @Test
+    fun eskiSurumdeki20KelimeHedefi15eCekilir() = runTest {
+        db.userProgressDao().insertOrReplace(
+            UserProgressEntity(dailyGoal = 20)
+        )
+        assertEquals(15, repo.getUserProgress().first().dailyGoal)
+    }
 }
