@@ -22,6 +22,7 @@
 | **E5 — İstatistikler (stats)** | Gerçek veriye dayalı istatistik | US-23 … US-26 |
 | **E6 — Kelime Defteri (wordbook)** | Detay, filtreler, boş durumlar | US-27 … US-30 |
 | **E7 — Platform & Yayın** | Ayarlar, bildirim, i18n, Firebase, AdMob, release | US-31 … US-40 |
+| **E8 — İçerik Kalitesi** | Kelime kataloğunun doğruluğu | US-41 |
 
 ---
 
@@ -273,10 +274,13 @@
 - [ ] Üst barda "✕" + "Quizden çıkılsın mı?" onayı (`onNavigateBack` şu an kullanılmıyor).
 - [ ] `QuizState` (soru sırası, cevaplar) `SavedStateHandle`'da tutulur.
 
-### US-20 · Ek quiz formatları
-**Öncelik:** S · **SP:** 8
+### US-20 · Ek quiz formatları → 5 aşamalı günlük ders
+**Durum:** 🔄 Devam ediyor (PR 1/3: domain + veri)  
+**Öncelik:** M · **SP:** 21 (3 PR'a bölündü) · **Tasarım:** `analysis/design/gunluk_ders_tasarimi.md`
 
 > README "4 quiz formatı" vaat ediyor; kodda yalnızca EN → TR çoktan seçmeli var.
+
+**Kapsam genişletildi (kullanıcı kararı, 19–20.12.2026):** Quiz yerine 5 aşamalı günlük ders — Tanı (EN→TR), Hatırla (TR→EN), Eşleştir, Cümlede kullan, Yaz. Toplam %60 ile geçer; kalınca yalnız %60 altı aşamalar tekrarlanır; her aşama sonunda yanlışlar bir kez daha (puansız); yazmada 5+ harfli kelimelerde 1 harf hatası kabul; günlük hedef 5/10/15. Aşağıdaki ilk kabul kriterleri tasarımla güncellendi (dinle-seç bu kapsamda yok).
 
 **Kabul Kriterleri**
 - [ ] TR → EN çoktan seçmeli.
@@ -388,6 +392,28 @@
 | **US-38** | **CI/CD:** ktlint/detekt yeniden etkinleştirme, test raporları, tag ile Play internal track'e otomatik dağıtım. | S | 3 |
 | **US-39** | **Test kapsamı:** ViewModel testleri (Turbine), repository testleri (Room in-memory), Compose UI duman testleri; domain kapsamı ≥ %80. | S | 5 |
 | **US-40** | **Erişilebilirlik:** emoji butonlara `contentDescription`, TalkBack turu, büyük yazı tipinde taşma kontrolü, kontrast. | S | 3 |
+
+
+---
+
+## E8 — İçerik Kalitesi
+
+### US-41 · Türkçe karşılıkların anlama göre düzeltilmesi
+**Öncelik:** M · **SP:** 5 · **Modül:** `assets/worday.db`, `core/data/tools`
+
+> **Bir** kullanıcı olarak, **kelimenin o kullanımdaki doğru Türkçe karşılığını öğrenmek istiyorum**, **böylece** yanlış anlam ezberlemeyeyim.
+
+**Tespit (20.12.2026):** Katalogda aynı İngilizce kelime farklı türlerde ayrı kayıtlar olarak var (795 kelime, 511'i aynı seviyede), ama Türkçe karşılık türe/anlama göre değil kelimeye göre verilmiş:
+- `light` sıfat → "ışık" (doğrusu: hafif / açık), `break` isim → "kırmak" (doğrusu: mola / ara), `advance` sıfat/isim/fiil → hep "ilerlemek".
+- Bazı karşılıklar büyük harfle başlıyor (`present` → "Sunmak").
+
+**Kabul Kriterleri**
+- [ ] Aynı İngilizce kelimenin her kaydı için türe ve tanıma uygun Türkçe karşılık (önce A1–A2, sonra B1–C1).
+- [ ] Türkçe karşılıklar küçük harfle başlar (özel isimler hariç).
+- [ ] Düzeltilmiş içerik `build_asset_db.py` ile asset'e taşınır; kullanıcı ilerlemesi (`word_progress`) etkilenmez (içerik güncelleme yolu: ADR-004 madde 2).
+- [ ] Doğrulama betiği: aynı İngilizce + farklı tür + aynı Türkçe kayıtları listeler (regresyon kontrolü).
+
+**Not:** Ders motoru (US-20) bu düzeltmeden bağımsız çalışır; o güne kadar günün listesinde her İngilizce kelimeden tek kayıt seçilir ve aynı Türkçeyi taşıyan kelimeler aynı soruda çeldirici olmaz.
 
 ---
 
