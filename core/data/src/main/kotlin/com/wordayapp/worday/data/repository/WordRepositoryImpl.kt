@@ -29,6 +29,9 @@ class WordRepositoryImpl @Inject constructor(
     override suspend fun getUpcomingWords(day: LocalDate, level: WordLevel, count: Int): List<Word> =
         wordDao.getUpcomingWords(day.toEpochDay(), level.name, count).map { it.toDomain() }
 
+    override suspend fun getDistractorCandidates(level: WordLevel, seed: Long, limit: Int): List<Word> =
+        wordDao.getDistractorCandidates(level.name, seed, limit).map { it.toDomain() }
+
     override fun getSavedWords(): Flow<List<Word>> =
         wordDao.getSavedWords().map { list -> list.map { it.toDomain() } }
 

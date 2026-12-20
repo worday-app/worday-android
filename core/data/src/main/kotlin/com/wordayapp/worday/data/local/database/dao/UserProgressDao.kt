@@ -28,6 +28,9 @@ interface UserProgressDao {
     @Query("UPDATE user_progress SET level = :level WHERE userId = 1")
     suspend fun updateLevel(level: String)
 
+    @Query("UPDATE user_progress SET dailyGoal = :goal WHERE userId = 1")
+    suspend fun updateDailyGoal(goal: Int)
+
     @Query("UPDATE user_progress SET todaySeenCount = 0, lastDayStartDate = :date WHERE userId = 1")
     suspend fun startNewDay(date: Long)
 

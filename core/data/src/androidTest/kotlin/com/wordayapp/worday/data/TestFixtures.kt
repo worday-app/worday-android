@@ -40,6 +40,7 @@ data class TestWord(val content: WordEntity, val progress: WordProgressEntity?)
 fun testWord(
     id: Int,
     level: String = "A1",
+    english: String = "word$id",
     type: String = "NOUN",
     nextReviewDate: Long = 0L,
     repetitionCount: Int = 0,
@@ -48,7 +49,7 @@ fun testWord(
 ): TestWord {
     val content = WordEntity(
         id = id,
-        english = "word$id",
+        english = english,
         turkish = "kelime$id",
         definition = "",
         ipa = "",

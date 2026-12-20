@@ -16,6 +16,9 @@ interface WordRepository {
 
     /** Sıradaki yeni kelimeler (önizleme): [day] listesinde olmayan, hiç çalışılmamış kelimeler. */
     suspend fun getUpcomingWords(day: LocalDate, level: WordLevel, count: Int): List<Word>
+    /** Çeldirici adayları: [level] seviyesinden en fazla [limit] kelime, [seed]'e bağlı tekrarlanabilir sırada. */
+    suspend fun getDistractorCandidates(level: WordLevel, seed: Long, limit: Int): List<Word>
+
     fun getSavedWords(): Flow<List<Word>>
     suspend fun getWordById(id: Int): Word?
     suspend fun updateWord(word: Word)

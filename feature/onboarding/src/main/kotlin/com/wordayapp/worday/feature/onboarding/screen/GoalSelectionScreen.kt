@@ -16,7 +16,7 @@ private val GOALS = listOf(
     Triple(5, "words/day", "Casual"),
     Triple(10, "words/day", "Recommended"),
     Triple(15, "words/day", "Serious"),
-    Triple(20, "words/day", "Intense")
+    // 20 kaldırıldı: 5 aşamalı derste 100 adım (~20 dk) ediyordu (bkz. DailyGoal)
 )
 
 @Composable

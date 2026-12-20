@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -148,6 +149,43 @@ class WordRepositoryTest {
         val word = repo.getWordById(1)!!
         assertEquals(2, word.repetitionCount)
         assertEquals(due, word.nextReviewDate)
+    }
+
+    @Test
+    fun ayniIngilizceKelimeAyniGunIkiKezGelmez() = runTest {
+        // Katalogda "advance" üç türde ayrı kayıt (US-41); seviyede başka 2 kelime var
+        db.insertTestWords(
+            listOf(testWord(1, english = "advance"), testWord(2, english = "advance"), testWord(3, english = "Advance")) +
+                listOf(testWord(4), testWord(5))
+        )
+        val today = repo.getOrCreateWordsForDay(time.today(), WordLevel.A1, 10)
+        assertEquals("Hedef 10 ama farklı kelime 3 tane", 3, today.size)
+        assertEquals(1, today.count { it.english.equals("advance", ignoreCase = true) })
+        assertTrue("Önizleme bugünkü kelimenin diğer kayıtlarını göstermez",
+            repo.getUpcomingWords(time.today(), WordLevel.A1, 10).isEmpty())
+    }
+
+    @Test
+    fun birAnlamiCalisilmisKelimeYeniKelimeOlarakTekrarGelmez() = runTest {
+        val studied = time.nowMillis() + TimeUnit.DAYS.toMillis(2)
+        db.insertTestWords(
+            listOf(testWord(1, english = "light", nextReviewDate = studied), testWord(2, english = "light")) +
+                (3..12).map { testWord(it) }
+        )
+        val ids = repo.getOrCreateWordsForDay(time.today(), WordLevel.A1, 20).map { it.id }
+        assertFalse(2 in ids)
+        assertEquals((3..12).toList(), ids.sorted())
+    }
+
+    @Test
+    fun celdiriciAdaylariAyniSeviyedenVeTekrarlanabilir() = runTest {
+        db.insertTestWords((1..40).map { testWord(it, level = if (it <= 30) "A1" else "B1") })
+        val a = repo.getDistractorCandidates(WordLevel.A1, seed = 7, limit = 10).map { it.id }
+        val b = repo.getDistractorCandidates(WordLevel.A1, seed = 7, limit = 10).map { it.id }
+        val c = repo.getDistractorCandidates(WordLevel.A1, seed = 8, limit = 10).map { it.id }
+        assertEquals(a, b)
+        assertTrue(a.all { it <= 30 })
+        assertTrue("Farklı gün farklı adaylar", a != c)
     }
 
     @Test
