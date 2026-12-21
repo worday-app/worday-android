@@ -18,11 +18,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
-import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.navArgument
 import com.wordayapp.worday.feature.learn.screen.HomeScreen
 import com.wordayapp.worday.feature.learn.screen.LearnScreen
 import com.wordayapp.worday.feature.onboarding.screen.GoalSelectionScreen
@@ -30,9 +28,8 @@ import com.wordayapp.worday.feature.onboarding.screen.LevelSelectionScreen
 import com.wordayapp.worday.feature.onboarding.screen.LevelTestScreen
 import com.wordayapp.worday.feature.onboarding.screen.WelcomeScreen
 import com.wordayapp.worday.feature.onboarding.viewmodel.OnboardingViewModel
-import com.wordayapp.worday.feature.quiz.screen.QuizResultScreen
-import com.wordayapp.worday.feature.quiz.screen.QuizScreen
-import com.wordayapp.worday.feature.quiz.viewmodel.QuizViewModel
+import com.wordayapp.worday.feature.quiz.screen.LessonScreen
+import com.wordayapp.worday.feature.quiz.viewmodel.LessonViewModel
 import com.wordayapp.worday.feature.stats.screen.StatsScreen
 import com.wordayapp.worday.feature.wordbook.screen.WordbookScreen
 
@@ -93,7 +90,7 @@ fun WordayNavGraph(
                                     when (screen) {
                                         Screen.Home -> "Home"
                                         Screen.Learn -> "Learn"
-                                        Screen.Quiz -> "Quiz"
+                                        Screen.Quiz -> "Lesson"
                                         Screen.Wordbook -> "Wordbook"
                                         Screen.Stats -> "Stats"
                                         else -> ""
@@ -181,49 +178,16 @@ fun WordayNavGraph(
             }
 
             composable(Screen.Quiz.route) { backStackEntry ->
-                val quizViewModel: QuizViewModel = hiltViewModel(backStackEntry)
-                QuizScreen(
-                    viewModel = quizViewModel,
-                    onNavigateToResult = { correctCount, totalWords, isPassed, isPractice ->
-                        navController.navigate(
-                            Screen.QuizResult.createRoute(correctCount, totalWords, isPassed, isPractice)
-                        ) {
-                            // Bitmiş quiz yığında kalırsa geri tuşu tekrar sonuca yönlendirir.
-                            popUpTo(Screen.Quiz.route) { inclusive = true }
-                        }
-                    },
-                    onNavigateBack = { navController.popBackStack() }
-                )
-            }
-
-            composable(
-                route = Screen.QuizResult.route,
-                arguments = listOf(
-                    navArgument("correctCount") { type = NavType.IntType },
-                    navArgument("totalWords") { type = NavType.IntType },
-                    navArgument("isPassed") { type = NavType.BoolType },
-                    navArgument("practice") { type = NavType.BoolType; defaultValue = false },
-                )
-            ) { backStackEntry ->
-                val correctCount = backStackEntry.arguments?.getInt("correctCount") ?: 0
-                val totalWords = backStackEntry.arguments?.getInt("totalWords") ?: 1
-                val isPassed = backStackEntry.arguments?.getBoolean("isPassed") ?: false
-                val isPractice = backStackEntry.arguments?.getBoolean("practice") ?: false
-                QuizResultScreen(
-                    correctCount = correctCount,
-                    totalWords = totalWords,
-                    isPassed = isPassed,
-                    isPractice = isPractice,
+                // Sonuç ekranı dersin içinde: "Zayıf aşamaları tekrar et" aynı dersin puanlarıyla devam eder.
+                val lessonViewModel: LessonViewModel = hiltViewModel(backStackEntry)
+                LessonScreen(
+                    viewModel = lessonViewModel,
                     onNavigateHome = {
                         navController.navigate(Screen.Home.route) {
                             popUpTo(Screen.Home.route) { inclusive = true }
                         }
                     },
-                    onRetry = {
-                        navController.navigate(Screen.Quiz.route) {
-                            popUpTo(Screen.QuizResult.route) { inclusive = true }
-                        }
-                    }
+                    onNavigateBack = { navController.popBackStack() }
                 )
             }
 

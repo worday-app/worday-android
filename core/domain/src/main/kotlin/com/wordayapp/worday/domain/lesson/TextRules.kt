@@ -26,7 +26,7 @@ object TextRules {
     /**
      * [sentence] içinde [word]'ü bulur. Önce birebir (çok kelimeli girdiler dahil), sonra çekimli hâl:
      * 4+ harfli kelimelerde son harfi atılmış kök ile başlayan, en fazla 4 harf uzun bir kelime
-     * (`studies` ← study, `computed` ← compute). Bulamazsa null.
+     * (`studies` ← study, `computed` ← compute); 3 harfli kelimelerde yalnızca çoğul (`eggs` ← egg). Bulamazsa null.
      */
     fun findGap(sentence: String, word: String): Gap? {
         val target = key(word)
@@ -41,7 +41,8 @@ object TextRules {
         val tokens = WORD_TOKEN.findAll(sentence).toList()
         val exact = tokens.firstOrNull { key(it.value) == target }
         val match = exact ?: run {
-            if (target.length < 4) return null
+            // Kısa kelimede kök araması yanlış eşleşir (bed → bread); yalnızca çoğul eki kabul edilir (egg → eggs).
+            if (target.length < 4) return@run tokens.firstOrNull { key(it.value) == target + "s" || key(it.value) == target + "es" }
             val stem = target.dropLast(1)
             tokens.firstOrNull {
                 val t = key(it.value)

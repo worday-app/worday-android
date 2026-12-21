@@ -1,3 +1,55 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Aşama adları -->
+    <string name="lesson_stage_recognize">Tanı</string>
+    <string name="lesson_stage_recall">Hatırla</string>
+    <string name="lesson_stage_match">Eşleştir</string>
+    <string name="lesson_stage_cloze">Cümlede kullan</string>
+    <string name="lesson_stage_type">Yaz</string>
+
+    <!-- Üst çubuk -->
+    <string name="lesson_exit">Dersten çık</string>
+    <string name="lesson_practice">Pratik</string>
+    <string name="lesson_header">Aşama %1$d/%2$d · %3$s</string>
+    <string name="lesson_position">%1$d / %2$d</string>
+    <string name="lesson_review_position">Tekrar · %1$d / %2$d</string>
+
+    <!-- Yönergeler -->
+    <string name="lesson_hint_recognize">Türkçe anlamını seç</string>
+    <string name="lesson_hint_recall">İngilizcesini seç</string>
+    <string name="lesson_hint_match">Soldan kelimeyi, sağdan anlamını seç</string>
+    <string name="lesson_hint_cloze">Boşluğa uyan kelimeyi seç</string>
+    <string name="lesson_hint_cloze_definition">Tanıma uyan kelimeyi seç</string>
+    <string name="lesson_hint_type">Tanıma uyan kelimeyi yaz</string>
+    <string name="lesson_review_note">Yanlış yaptıkların bir kez daha. Bu tur puanı değiştirmez.</string>
+
+    <!-- Yaz -->
+    <string name="lesson_type_label">Kelime</string>
+    <string name="lesson_type_check">Kontrol et</string>
+    <string name="lesson_type_dont_know">Bilmiyorum</string>
+    <string name="lesson_type_correct">Doğru!</string>
+    <string name="lesson_type_almost">Neredeyse! Doğrusu: %1$s</string>
+    <string name="lesson_type_wrong">Doğrusu: %1$s</string>
+    <string name="lesson_continue">Devam</string>
+
+    <!-- Boş / hata -->
+    <string name="lesson_empty">Bugün için ders kelimesi yok.</string>
+    <string name="lesson_load_error">Ders yüklenemedi.</string>
+    <string name="lesson_back">Geri dön</string>
+
+    <!-- Sonuç -->
+    <string name="lesson_result_percent">%%%1$d</string>
+    <string name="lesson_result_steps">%1$d / %2$d doğru</string>
+    <string name="lesson_result_passed">Günü tamamladın, serin devam ediyor! 🔥</string>
+    <string name="lesson_result_failed">Geçmek için en az %%%1$d doğru gerekiyor. Sadece zayıf aşamaları tekrar etmen yeterli.</string>
+    <string name="lesson_result_practice">Pratik bitti. Serin ve kelime ilerlemen değişmedi.</string>
+    <string name="lesson_result_save_failed">Sonuç kaydedilemedi. Daha sonra tekrar dene.</string>
+    <string name="lesson_result_stage_score">%1$d/%2$d</string>
+    <string name="lesson_result_hardest">En çok zorlandığın kelimeler</string>
+    <string name="lesson_result_wrong_count">%1$d yanlış</string>
+    <string name="lesson_result_retry_weak">Zayıf aşamaları tekrar et</string>
+    <string name="lesson_result_restart_practice">Tekrar pratik yap</string>
+    <string name="lesson_result_home">Ana sayfaya dön</string>
+    <string name="lesson_save_word">Kelime defterine kaydet</string>
+    <string name="lesson_unsave_word">Kelime defterinden kaldır</string>
 </resources>

@@ -121,7 +121,7 @@ fun HomeScreen(
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             WordayButton(text = "Kelimelere tekrar bak", onClick = onNavigateToLearn)
-                            WordayOutlinedButton(text = "Pratik quiz", onClick = onNavigateToQuiz)
+                            WordayOutlinedButton(text = "Pratik ders", onClick = onNavigateToQuiz)
                         }
                     }
                 }
@@ -158,7 +158,7 @@ fun HomeScreen(
 
             state.allWordsSeen -> {
                 WordayButton(
-                    text = "Quiz'e Başla 🎯",
+                    text = "Derse başla 🎯",
                     onClick = onNavigateToQuiz
                 )
             }

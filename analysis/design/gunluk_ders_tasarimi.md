@@ -54,7 +54,7 @@ Her aşamada günün tüm kelimeleri bir kez sorulur; sıra her aşamada karış
 ```
 - Günün kelimeleri **5'erli turlara** bölünür (10 kelime → 2 tur). Sol: İngilizce, sağ: Türkçe (karışık).
 - Önce soldan, sonra sağdan dokunulur. Doğru çift kaybolur; yanlış çift kısa süre kırmızı yanar.
-- **Puan:** bir kelime, **ilk denemede** doğru eşleştirildiyse doğru sayılır. İçinde yanlış denendiği her kelime o aşamada yanlış sayılır.
+- **Puan:** bir kelime, **ilk denemede** doğru eşleştirildiyse doğru sayılır. Yanlış bir çift denendiğinde **soldaki** (anlamı aranan) kelime o aşamada yanlış sayılır; sağdaki Türkçe başka bir kelimeye ait olduğundan onun puanı etkilenmez. Yeni bir dokunuş, yanlış çiftin kırmızı gösterimini hemen bitirir.
 - Aynı Türkçeye sahip iki kelime aynı tura konmaz (eşleştirme belirsiz olurdu).
 
 ### Aşama 4 — Cümlede kullan (boşluk doldurma)
@@ -89,7 +89,7 @@ Her aşamanın sonunda, o aşamada yanlış yapılan kelimeler **aynı formatta 
 | Adım sayısı | kelime sayısı × 5 (10 kelime → 50) |
 | Geçme | toplam doğru / toplam adım **≥ %60** (`QuizRules.PASS_THRESHOLD`) |
 | Geçince | seri +1, istatistiklere 50 adım yazılır, SM-2 uygulanır |
-| Kalınca | hiçbir şey kaydedilmez; **"Zayıf aşamaları tekrar et"**: sadece %60'ın altında kalınan aşamalar tekrar yapılır, diğerlerinin puanı korunur ve toplam yeniden hesaplanır (toplam %60 altındaysa en az bir aşama mutlaka %60 altındadır) |
+| Kalınca | hiçbir şey kaydedilmez (istatistiklere de yazılmaz; böylece zayıf aşama tekrarından sonra aynı ders iki kez sayılmaz); **"Zayıf aşamaları tekrar et"**: sadece %60'ın altında kalınan aşamalar tekrar yapılır, diğerlerinin puanı korunur ve toplam yeniden hesaplanır (toplam %60 altındaysa en az bir aşama mutlaka %60 altındadır) |
 | Pratik (gün geçildikten sonra) | aynı motor; hiçbir şey kaydedilmez; istenirse tek aşama seçilebilir |
 
 **SM-2 notu (kelime bazında):** Bugün kelime başına doğru/yanlış → not 4/1. Yeni: bir kelimenin 5 aşamadaki yanlış sayısına göre not:

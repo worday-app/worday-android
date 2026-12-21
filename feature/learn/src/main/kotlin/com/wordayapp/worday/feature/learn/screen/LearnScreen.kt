@@ -30,8 +30,8 @@ fun LearnScreen(
             MessageContent(
                 emoji = "🔁",
                 title = "Tekrarı bitirdin!",
-                message = "İstersen pratik quiz yap. Serin ve ilerlemen etkilenmez.",
-                buttonText = "Pratik quiz",
+                message = "İstersen pratik ders yap. Serin ve ilerlemen etkilenmez.",
+                buttonText = "Pratik ders",
                 onClick = onNavigateToQuiz
             )
             return
@@ -40,8 +40,8 @@ fun LearnScreen(
             MessageContent(
                 emoji = "🎯",
                 title = "Tüm kelimelere baktın!",
-                message = "Şimdi quiz ile öğrendiklerini pekiştir.",
-                buttonText = "Quiz'e Başla",
+                message = "Şimdi 5 aşamalı derste öğrendiklerini pekiştir.",
+                buttonText = "Derse başla",
                 onClick = onNavigateToQuiz
             )
             return

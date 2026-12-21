@@ -8,7 +8,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.wordayapp.worday.ui.theme.WordayTheme
 
-enum class ChoiceState { Idle, Correct, Wrong }
+/** [Selected]: eşleştirmede soldan seçilmiş, henüz eşi aranan kelime (doğru/yanlış değil). */
+enum class ChoiceState { Idle, Selected, Correct, Wrong }
 
 @Composable
 fun QuizChoiceButton(
@@ -21,16 +22,19 @@ fun QuizChoiceButton(
     val containerColor = when (state) {
         ChoiceState.Correct -> WordayTheme.colors.learned.copy(alpha = 0.12f)
         ChoiceState.Wrong -> WordayTheme.colors.wrong.copy(alpha = 0.10f)
+        ChoiceState.Selected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
         ChoiceState.Idle -> MaterialTheme.colorScheme.background
     }
     val borderColor = when (state) {
         ChoiceState.Correct -> WordayTheme.colors.learned
         ChoiceState.Wrong -> WordayTheme.colors.wrong
+        ChoiceState.Selected -> MaterialTheme.colorScheme.primary
         ChoiceState.Idle -> MaterialTheme.colorScheme.outline
     }
     val textColor = when (state) {
         ChoiceState.Correct -> WordayTheme.colors.learned
         ChoiceState.Wrong -> WordayTheme.colors.wrong
+        ChoiceState.Selected -> MaterialTheme.colorScheme.primary
         ChoiceState.Idle -> MaterialTheme.colorScheme.onBackground
     }
 
