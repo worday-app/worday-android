@@ -10,6 +10,7 @@ sealed class Screen(val route: String) {
     // Ana ekranlar
     object Home : Screen("home")
     object Learn : Screen("learn")
+    /** Günlük 5 aşamalı ders (alt menüde "Lesson"). */
     object Quiz : Screen("quiz")
     object Wordbook : Screen("wordbook")
     object Stats : Screen("stats")
@@ -17,11 +18,6 @@ sealed class Screen(val route: String) {
     // Detail
     object WordDetail : Screen("word_detail/{wordId}") {
         fun createRoute(wordId: Int) = "word_detail/$wordId"
-    }
-
-    object QuizResult : Screen("quiz_result/{correctCount}/{totalWords}/{isPassed}?practice={practice}") {
-        fun createRoute(correctCount: Int, totalWords: Int, isPassed: Boolean, isPractice: Boolean = false) =
-            "quiz_result/$correctCount/$totalWords/$isPassed?practice=$isPractice"
     }
 
     object LevelSelection : Screen("level_selection")

@@ -11,7 +11,7 @@ import com.wordayapp.worday.domain.time.TimeProvider
 import javax.inject.Inject
 
 /**
- * Günlük dersi sonuçlandırır (5 aşama). [CompleteQuizUseCase] ile aynı kurallar:
+ * Günlük dersi sonuçlandırır (5 aşama). Kurallar:
  * SM-2 yalnızca ders **geçildiğinde** uygulanır; tüm yazımlar tek transaction'dadır.
  * Fark: her kelimenin SM-2 notu, 5 aşamadaki yanlış sayısına göre verilir ([LessonResult.sm2Quality]).
  */
