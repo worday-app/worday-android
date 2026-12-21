@@ -7,7 +7,10 @@ import com.wordayapp.worday.data.repository.UserProgressRepositoryImpl
 import com.wordayapp.worday.data.repository.WordRepositoryImpl
 import com.wordayapp.worday.domain.model.WordLevel
 import com.wordayapp.worday.domain.time.today
-import com.wordayapp.worday.domain.usecase.CompleteQuizUseCase
+import com.wordayapp.worday.domain.lesson.LessonAnswers
+import com.wordayapp.worday.domain.lesson.LessonStage
+import com.wordayapp.worday.domain.model.Word
+import com.wordayapp.worday.domain.usecase.CompleteLessonUseCase
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -17,16 +20,16 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Quiz sonuçlandırma: SM-2 + seri + transaction bütünlüğü, uçtan uca veri katmanında. */
+/** Ders sonuçlandırma: SM-2 + seri + transaction bütünlüğü, uçtan uca veri katmanında. */
 @RunWith(AndroidJUnit4::class)
-class CompleteQuizIntegrationTest {
+class CompleteLessonIntegrationTest {
 
     private lateinit var db: WordayDatabase
     private lateinit var time: FakeTimeProvider
     private lateinit var wordRepo: WordRepositoryImpl
     private lateinit var progressRepo: UserProgressRepositoryImpl
     private lateinit var transaction: RoomTransactionRunner
-    private lateinit var completeQuiz: CompleteQuizUseCase
+    private lateinit var completeLesson: CompleteLessonUseCase
 
     @Before
     fun setUp() {
@@ -35,7 +38,7 @@ class CompleteQuizIntegrationTest {
         wordRepo = WordRepositoryImpl(db.wordDao(), time)
         progressRepo = UserProgressRepositoryImpl(db.userProgressDao(), db.dailySessionDao(), db.wordDao(), time)
         transaction = RoomTransactionRunner(db)
-        completeQuiz = CompleteQuizUseCase(wordRepo, progressRepo, transaction, time)
+        completeLesson = CompleteLessonUseCase(wordRepo, progressRepo, transaction, time)
         kotlinx.coroutines.runBlocking {
             db.insertTestWords((1..30).map { testWord(it) })
             progressRepo.getUserProgress().first()
@@ -47,17 +50,27 @@ class CompleteQuizIntegrationTest {
 
     private suspend fun todayWords() = wordRepo.getOrCreateWordsForDay(time.today(), WordLevel.A1, 10)
 
+    /** 5 aşamanın her birinde [wrongIds] yanlış, diğerleri doğru. */
+    private fun answers(words: List<Word>, wrongIds: Set<Int>): LessonAnswers {
+        var a = LessonAnswers()
+        LessonStage.entries.forEach { stage -> words.forEach { a = a.record(stage, it.id, it.id !in wrongIds) } }
+        return a
+    }
+
     @Test
-    fun basariliQuizSm2UygularVeErtesiGunYeniKelimelerGelir() = runTest {
+    fun basariliDersSm2UygularVeErtesiGunYeniKelimelerGelir() = runTest {
         val words = todayWords()
-        completeQuiz(words.mapIndexed { i, w -> w to (i < 8) })
+        completeLesson(words, answers(words, wrongIds = words.take(2).map { it.id }.toSet())) // 40/50
 
         val updated = words.map { db.wordDao().getWordById(it.id)!! }
         assertTrue("Tüm kelimeler çalışılmış sayılır", updated.all { it.nextReviewDate > 0 })
-        assertEquals(8, updated.count { it.repetitionCount == 1 })
-        assertEquals(1, progressRepo.getUserProgress().first().currentStreak)
+        assertEquals("5 aşamada da yanlış yapılan 2 kelime öğrenilmemiş sayılır", 8, updated.count { it.repetitionCount == 1 })
+        val progress = progressRepo.getUserProgress().first()
+        assertEquals(1, progress.currentStreak)
+        assertEquals(50, progress.totalAnswers)
+        assertEquals(40, progress.totalCorrectAnswers)
 
-        assertEquals("Quiz bitince bugünün listesi aynı kalır (tekrar çalışma)",
+        assertEquals("Ders bitince bugünün listesi aynı kalır (tekrar çalışma)",
             words.map { it.id }, todayWords().map { it.id })
 
         time.advanceDays(1)
@@ -68,9 +81,9 @@ class CompleteQuizIntegrationTest {
     }
 
     @Test
-    fun basarisizQuizKelimeleriDegistirmezTekrarDeneAyniKelimeleriGetirir() = runTest {
+    fun basarisizDersKelimeleriDegistirmezAyniKelimelerKalir() = runTest {
         val before = todayWords()
-        completeQuiz(before.mapIndexed { i, w -> w to (i < 3) })
+        completeLesson(before, answers(before, wrongIds = before.drop(3).map { it.id }.toSet())) // 15/50
 
         val after = todayWords()
         assertEquals(before.map { it.id }, after.map { it.id })

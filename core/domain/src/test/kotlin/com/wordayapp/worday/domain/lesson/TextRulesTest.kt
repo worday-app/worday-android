@@ -35,6 +35,12 @@ class TextRulesTest {
         }
 
         @Test
+        fun `kisa kelimenin cogulu bulunur`() {
+            assertEquals("eggs", TextRules.findGap("The fish lay thousands of eggs at one time.", "egg")!!.answer)
+            assertEquals("boxes", TextRules.findGap("Put the boxes here.", "box")!!.answer)
+        }
+
+        @Test
         fun `cok kelimeli girdi bulunur`() {
             val gap = TextRules.findGap("Are you getting along all right in your new job?", "all right")!!
             assertEquals("all right", gap.answer)
