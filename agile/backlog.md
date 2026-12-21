@@ -275,7 +275,7 @@
 - [ ] `QuizState` (soru sırası, cevaplar) `SavedStateHandle`'da tutulur.
 
 ### US-20 · Ek quiz formatları → 5 aşamalı günlük ders
-**Durum:** 🔄 Devam ediyor (PR 1/3: domain + veri)  
+**Durum:** 🔄 Devam ediyor (PR 1/3 domain + veri ✅ #24 · PR 2/3 ekranlar ✅ · PR 3/3 yarıda kalan derse devam + tek aşama pratik)  
 **Öncelik:** M · **SP:** 21 (3 PR'a bölündü) · **Tasarım:** `analysis/design/gunluk_ders_tasarimi.md`
 
 > README "4 quiz formatı" vaat ediyor; kodda yalnızca EN → TR çoktan seçmeli var.
