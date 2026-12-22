@@ -14,4 +14,5 @@ dependencies {
     implementation(projects.core.ui)
     implementation(projects.core.data)
     implementation(libs.androidx.compose.material.icons)
+    implementation(libs.androidx.activity.compose) // BackHandler
 }

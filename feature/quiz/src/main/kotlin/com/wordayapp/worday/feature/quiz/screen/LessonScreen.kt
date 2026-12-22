@@ -1,5 +1,6 @@
 package com.wordayapp.worday.feature.quiz.screen
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -20,6 +22,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -40,6 +45,8 @@ import com.wordayapp.worday.feature.quiz.viewmodel.LessonContent
 import com.wordayapp.worday.feature.quiz.viewmodel.LessonPhase
 import com.wordayapp.worday.feature.quiz.viewmodel.LessonViewModel
 import com.wordayapp.worday.ui.component.LoadingIndicator
+import com.wordayapp.worday.ui.component.WordayButton
+import com.wordayapp.worday.ui.component.WordayOutlinedButton
 
 /** Test etiketleri: UI testleri aşamayı ve soruyu bunlardan okur. */
 object LessonTags {
@@ -47,6 +54,9 @@ object LessonTags {
     const val OPTION = "lesson_option"
     const val TYPE_FIELD = "lesson_type_field"
     const val POSITION = "lesson_position"
+    const val PICK_ALL = "practice_pick_all"
+    const val EXIT_CONFIRM = "lesson_exit_confirm"
+    fun pick(stage: LessonStage) = "practice_pick_${stage.name}"
     fun stage(stage: LessonStage, review: Boolean) = "lesson_stage_${stage.name}" + if (review) "_review" else ""
     fun matchLeft(wordId: Int) = "match_left_$wordId"
     fun matchRight(wordId: Int) = "match_right_$wordId"
@@ -68,6 +78,7 @@ fun LessonScreen(
         UiState.Idle, UiState.Loading -> LoadingIndicator()
         is UiState.Error -> Message(stringResource(R.string.lesson_load_error), onNavigateBack)
         is UiState.Success -> when (content.data.phase) {
+            LessonPhase.CHOOSING -> PracticePicker(viewModel::onPracticeStageSelected, onNavigateBack)
             LessonPhase.PLAYING -> LessonPlaying(content.data, viewModel, onNavigateBack)
             LessonPhase.SAVING -> LoadingIndicator()
             LessonPhase.RESULT -> LessonResultContent(
@@ -86,6 +97,17 @@ private fun LessonPlaying(content: LessonContent, viewModel: LessonViewModel, on
     val session = content.session
     val exercise = session.current ?: return
 
+    // Çıkış (✕ veya geri tuşu) onay ister. Günün dersi her cevapta kaydedildiği için çıkınca kaybolmaz.
+    var confirmExit by rememberSaveable { mutableStateOf(false) }
+    BackHandler { confirmExit = true }
+    if (confirmExit) {
+        ExitDialog(
+            isPractice = content.isPractice,
+            onExit = { confirmExit = false; onNavigateBack() },
+            onStay = { confirmExit = false },
+        )
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -94,7 +116,7 @@ private fun LessonPlaying(content: LessonContent, viewModel: LessonViewModel, on
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            IconButton(onClick = onNavigateBack) {
+            IconButton(onClick = { confirmExit = true }) {
                 Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.lesson_exit))
             }
             val header = stringResource(
@@ -156,6 +178,69 @@ private fun LessonPlaying(content: LessonContent, viewModel: LessonViewModel, on
                 onCheck = viewModel::onCheckTyped,
                 onDontKnow = viewModel::onDontKnow,
                 onContinue = viewModel::onContinue,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ExitDialog(isPractice: Boolean, onExit: () -> Unit, onStay: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onStay,
+        title = { Text(stringResource(R.string.lesson_exit_title)) },
+        text = {
+            Text(stringResource(if (isPractice) R.string.lesson_exit_message_practice else R.string.lesson_exit_message))
+        },
+        confirmButton = {
+            TextButton(onClick = onExit, modifier = Modifier.testTag(LessonTags.EXIT_CONFIRM)) {
+                Text(stringResource(R.string.lesson_exit_confirm))
+            }
+        },
+        dismissButton = { TextButton(onClick = onStay) { Text(stringResource(R.string.lesson_exit_stay)) } },
+    )
+}
+
+/** Pratik başlangıcı: tüm ders veya tek aşama (tasarım §5). */
+@Composable
+private fun PracticePicker(onSelect: (LessonStage?) -> Unit, onClose: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onClose) {
+                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.lesson_back))
+            }
+            Text(
+                text = stringResource(R.string.lesson_practice),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+        }
+        Text(
+            text = stringResource(R.string.lesson_pick_subtitle),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
+        )
+        WordayButton(
+            text = stringResource(R.string.lesson_pick_all),
+            onClick = { onSelect(null) },
+            modifier = Modifier.testTag(LessonTags.PICK_ALL),
+        )
+        Text(
+            text = stringResource(R.string.lesson_pick_single),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+        LessonStage.entries.forEach { stage ->
+            WordayOutlinedButton(
+                text = stageName(stage),
+                onClick = { onSelect(stage) },
+                modifier = Modifier.testTag(LessonTags.pick(stage)),
             )
         }
     }

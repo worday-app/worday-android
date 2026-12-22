@@ -6,21 +6,27 @@ import com.wordayapp.worday.common.ui.UiState
 import com.wordayapp.worday.domain.lesson.ChoiceExercise
 import com.wordayapp.worday.domain.lesson.ChoicePrompt
 import com.wordayapp.worday.domain.lesson.LessonResult
+import com.wordayapp.worday.domain.lesson.LessonBuilder
 import com.wordayapp.worday.domain.lesson.LessonSession
+import com.wordayapp.worday.domain.lesson.LessonStage
 import com.wordayapp.worday.domain.lesson.MatchBoard
 import com.wordayapp.worday.domain.lesson.MatchExercise
 import com.wordayapp.worday.domain.lesson.TextRules
 import com.wordayapp.worday.domain.lesson.TextRules.TypedResult
 import com.wordayapp.worday.domain.lesson.TypeExercise
 import com.wordayapp.worday.domain.model.Word
+import com.wordayapp.worday.domain.repository.LessonSnapshotRepository
 import com.wordayapp.worday.domain.time.TimeProvider
 import com.wordayapp.worday.domain.time.isToday
+import com.wordayapp.worday.domain.time.today
 import com.wordayapp.worday.domain.usecase.CompleteLessonUseCase
 import com.wordayapp.worday.domain.usecase.GetUserProgressUseCase
 import com.wordayapp.worday.domain.usecase.PrepareLessonUseCase
 import com.wordayapp.worday.domain.usecase.SaveWordUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,7 +35,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-enum class LessonPhase { PLAYING, SAVING, RESULT }
+enum class LessonPhase {
+    /** Pratik: önce tüm ders mi, tek aşama mı seçilir. */
+    CHOOSING,
+    PLAYING,
+    SAVING,
+    RESULT,
+}
 
 /** Oynanan dersin ekran durumu. Akışın kendisi [session]'da (saf domain); burada yalnızca anlık geri bildirim var. */
 data class LessonContent(
@@ -73,16 +85,29 @@ class LessonViewModel @Inject constructor(
     private val prepareLesson: PrepareLessonUseCase,
     private val completeLesson: CompleteLessonUseCase,
     private val saveWord: SaveWordUseCase,
+    private val snapshots: LessonSnapshotRepository,
     private val timeProvider: TimeProvider,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(LessonUiState())
     val state = _state.asStateFlow()
 
-    private var start: LessonSession? = null
+    /** Dersin malzemesi; pratikte seçilen aşamayla yeni ders bundan kurulur. */
+    private class Material(val words: List<Word>, val candidates: List<Word>, val builder: LessonBuilder)
+    private var material: Material? = null
+    private var lessonDay: Long = 0
     private var feedbackJob: Job? = null
 
-    init { load() }
+    /**
+     * Veritabanı yazımları sırayla çalışır: dersin son kaydı, "ders geçildi" kaydından (ve onun sildiği
+     * yarıda kalma kaydından) önce yazılır; aksi hâlde geçilen ders ana sayfada "devam et" olarak kalabilirdi.
+     */
+    private val writes = Channel<suspend () -> Unit>(Channel.UNLIMITED)
+
+    init {
+        viewModelScope.launch { for (write in writes) runCatching { write() } }
+        load()
+    }
 
     private fun load() {
         viewModelScope.launch {
@@ -94,11 +119,24 @@ class LessonViewModel @Inject constructor(
                     _state.update { it.copy(content = UiState.Idle, isEmpty = true) }
                     return@launch
                 }
-                val session = LessonSession.start(prepared.words, prepared.candidates, prepared.builder)
-                start = session
-                _state.update { it.copy(content = UiState.Success(withExercise(
-                    LessonContent(session, practice, savedWordIds = prepared.words.filter { it.isSaved }.map { it.id }.toSet())
-                ))) }
+                material = Material(prepared.words, prepared.candidates, prepared.builder)
+                lessonDay = timeProvider.today().toEpochDay()
+
+                // Yarıda kalan ders (US-19): yalnızca bugünün dersi ve pratik değilse. Kullanılamayan kayıt silinir.
+                val saved = runCatching { snapshots.get() }.getOrNull()
+                val restored = saved
+                    ?.takeIf { !practice && it.day == lessonDay }
+                    ?.let { LessonSession.restore(it, prepared.words, prepared.candidates, prepared.builder) }
+                if (saved != null && restored == null) writes.trySend { snapshots.clear() }
+
+                val session = restored ?: LessonSession.start(prepared.words, prepared.candidates, prepared.builder)
+                val savedIds = prepared.words.filter { it.isSaved }.map { it.id }.toSet()
+                val phase = if (practice) LessonPhase.CHOOSING else LessonPhase.PLAYING
+                _state.update {
+                    it.copy(content = UiState.Success(withExercise(LessonContent(session, practice, phase, savedWordIds = savedIds))))
+                }
+                // Sonuç ekranında kapatılmış ders: kalındıysa sonuç gösterilir, geçildiyse kaydetme yeniden denenir.
+                if (restored?.isFinished == true) finish()
             }.onFailure { e ->
                 _state.update { it.copy(content = UiState.Error(e.message.orEmpty())) }
             }
@@ -107,8 +145,16 @@ class LessonViewModel @Inject constructor(
 
     private val content: LessonContent? get() = (_state.value.content as? UiState.Success)?.data
 
-    private fun updateContent(block: (LessonContent) -> LessonContent) =
+    /** İçeriği günceller; günün dersinin akışı değiştiyse kaydeder (her cevap ve geçişten sonra). */
+    private fun updateContent(block: (LessonContent) -> LessonContent) {
+        val before = content ?: return
         _state.update { s -> (s.content as? UiState.Success)?.let { s.copy(content = UiState.Success(block(it.data))) } ?: s }
+        val after = content ?: return
+        if (!after.isPractice && after.session !== before.session) {
+            val snapshot = after.session.snapshot(lessonDay)
+            writes.trySend { snapshots.save(snapshot) }
+        }
+    }
 
     // --- Seçmeli (Tanı, Hatırla, Cümlede kullan) ---
 
@@ -196,11 +242,19 @@ class LessonViewModel @Inject constructor(
         updateContent { withExercise(it.copy(session = it.session.retryWeakStages(), phase = LessonPhase.PLAYING, result = null)) }
     }
 
-    /** Pratik bittikten sonra baştan. */
+    /** Pratik: [stage] null ise tüm ders, değilse yalnızca o aşama. */
+    fun onPracticeStageSelected(stage: LessonStage?) {
+        val m = material ?: return
+        if (content?.phase != LessonPhase.CHOOSING) return
+        val stages = stage?.let { listOf(it) } ?: LessonStage.entries
+        val session = LessonSession.start(m.words, m.candidates, m.builder, stages)
+        updateContent { withExercise(it.copy(session = session, phase = LessonPhase.PLAYING, result = null)) }
+    }
+
+    /** Pratik bittikten sonra seçim ekranına döner. */
     fun onRestartPractice() {
-        val first = start ?: return
         if (content?.isPractice != true) return
-        updateContent { withExercise(it.copy(session = first, phase = LessonPhase.PLAYING, result = null)) }
+        updateContent { it.copy(phase = LessonPhase.CHOOSING, result = null) }
     }
 
     fun onToggleSaved(wordId: Int) {
@@ -235,7 +289,10 @@ class LessonViewModel @Inject constructor(
         selectedIndex = null,
         typed = "",
         typedResult = null,
-        match = (c.session.current as? MatchExercise)?.let { MatchBoard(it) },
+        // Yarıda kalan dersten dönülünce turda önceden eşleştirilmiş kelimeler eşleşmiş görünür.
+        match = (c.session.current as? MatchExercise)?.let { exercise ->
+            MatchBoard(exercise, matchedIds = exercise.words.map { it.id }.filter { it in c.session.pending }.toSet())
+        },
         mismatch = null,
     )
 
@@ -252,7 +309,9 @@ class LessonViewModel @Inject constructor(
         }
         updateContent { it.copy(phase = LessonPhase.SAVING) }
         viewModelScope.launch {
-            val saved = runCatching { completeLesson(c.session.words, c.session.answers) }
+            val done = CompletableDeferred<Result<LessonResult>>()
+            writes.send { done.complete(runCatching { completeLesson(c.session.words, c.session.answers) }) }
+            val saved = done.await()
             updateContent {
                 it.copy(phase = LessonPhase.RESULT, result = saved.getOrDefault(result), saveFailed = saved.isFailure)
             }

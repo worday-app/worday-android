@@ -3,11 +3,14 @@ package com.wordayapp.worday.feature.learn.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wordayapp.worday.common.ui.UiState
+import com.wordayapp.worday.domain.lesson.LessonSnapshot
 import com.wordayapp.worday.domain.model.UserProgress
 import com.wordayapp.worday.domain.model.Word
+import com.wordayapp.worday.domain.repository.LessonSnapshotRepository
 import com.wordayapp.worday.domain.repository.UserProgressRepository
 import com.wordayapp.worday.domain.time.TimeProvider
 import com.wordayapp.worday.domain.time.isToday
+import com.wordayapp.worday.domain.time.today
 import com.wordayapp.worday.domain.usecase.GetTodayWordsUseCase
 import com.wordayapp.worday.domain.usecase.GetUpcomingWordsUseCase
 import com.wordayapp.worday.domain.usecase.GetUserProgressUseCase
@@ -27,7 +30,13 @@ data class HomeState(
     val isWordsLoading: Boolean = true,
     val dailyGoal: Int = 10,
     val todayQuizCompleted: Boolean = false,
+    /** Bugünün yarıda kalan dersi (US-19); yoksa null. */
+    val savedLesson: LessonSnapshot? = null,
 ) {
+    /** "Derse devam et" gösterilsin mi: gün tamamlanmadıysa ve bugünün kaydı varsa. */
+    val resumableLesson: LessonSnapshot?
+        get() = savedLesson.takeIf { !todayQuizCompleted }
+
     val allWordsSeen: Boolean
         get() = todayWords.isNotEmpty() && currentCardIndex >= todayWords.size
 
@@ -50,6 +59,7 @@ class HomeViewModel @Inject constructor(
     private val getWordsDueForReview: GetWordsDueForReviewUseCase,
     private val saveWord: SaveWordUseCase,
     private val userProgressRepository: UserProgressRepository,
+    private val lessonSnapshots: LessonSnapshotRepository,
     private val timeProvider: TimeProvider,
 ) : ViewModel() {
 
@@ -73,6 +83,13 @@ class HomeViewModel @Inject constructor(
                         )
                     }
                 }
+        }
+        viewModelScope.launch {
+            lessonSnapshots.observe()
+                .map { saved -> saved?.takeIf { it.day == timeProvider.today().toEpochDay() } }
+                .distinctUntilChanged()
+                .catch { emit(null) }
+                .collect { saved -> _state.update { it.copy(savedLesson = saved) } }
         }
         viewModelScope.launch {
             getWordsDueForReview()
