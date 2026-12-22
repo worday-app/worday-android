@@ -1,7 +1,9 @@
 package com.wordayapp.worday.data.di
 
+import com.wordayapp.worday.data.repository.LessonSnapshotRepositoryImpl
 import com.wordayapp.worday.data.repository.UserProgressRepositoryImpl
 import com.wordayapp.worday.data.repository.WordRepositoryImpl
+import com.wordayapp.worday.domain.repository.LessonSnapshotRepository
 import com.wordayapp.worday.domain.repository.UserProgressRepository
 import com.wordayapp.worday.domain.repository.WordRepository
 import dagger.Binds
@@ -25,4 +27,10 @@ abstract class RepositoryModule {
     abstract fun bindUserProgressRepository(
         impl: UserProgressRepositoryImpl
     ): UserProgressRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindLessonSnapshotRepository(
+        impl: LessonSnapshotRepositoryImpl
+    ): LessonSnapshotRepository
 }
