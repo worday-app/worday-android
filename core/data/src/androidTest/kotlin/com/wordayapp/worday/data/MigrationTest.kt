@@ -13,6 +13,7 @@ import com.wordayapp.worday.data.local.database.WordayDatabase
 import com.wordayapp.worday.data.local.database.migration.ALL_MIGRATIONS
 import com.wordayapp.worday.data.local.database.migration.MIGRATION_1_2
 import com.wordayapp.worday.data.local.database.migration.MIGRATION_2_3
+import com.wordayapp.worday.data.local.database.migration.MIGRATION_3_4
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -166,6 +167,27 @@ class MigrationTest {
             assertEquals(500L, c.getLong(2))
         }
         db.query("SELECT COUNT(*) FROM daily_words").use { c -> c.moveToFirst(); assertEquals(0, c.getInt(0)) }
+        db.close()
+    }
+
+    @Test
+    fun v3tenV4eIlerlemeKorunurYarimDersTablosuEklenir() {
+        helper.createDatabase(TEST_DB, 3).apply {
+            execSQL("INSERT INTO words (id, english, turkish, definition, ipa, exampleSentence1, exampleSentence2, level, type) VALUES (1, 'apple', 'elma', '', '', '', '', 'A1', 'NOUN')")
+            execSQL("INSERT INTO word_progress (wordId, easeFactor, intervalDays, repetitionCount, isLearned, isSaved, nextReviewDate) VALUES (1, 2.5, 6, 2, 0, 1, 500)")
+            execSQL("INSERT INTO daily_words (day, wordId) VALUES (20000, 1)")
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 4, true, MIGRATION_3_4)
+
+        db.query("SELECT repetitionCount, isSaved FROM word_progress WHERE wordId = 1").use { c ->
+            assertTrue(c.moveToFirst())
+            assertEquals(2, c.getInt(0))
+            assertEquals(1, c.getInt(1))
+        }
+        db.query("SELECT COUNT(*) FROM daily_words").use { c -> c.moveToFirst(); assertEquals(1, c.getInt(0)) }
+        db.query("SELECT COUNT(*) FROM lesson_session").use { c -> c.moveToFirst(); assertEquals(0, c.getInt(0)) }
         db.close()
     }
 

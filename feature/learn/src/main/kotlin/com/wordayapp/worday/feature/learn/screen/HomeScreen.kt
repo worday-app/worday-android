@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.wordayapp.worday.common.ui.UiState
+import com.wordayapp.worday.domain.lesson.LessonStage
 import com.wordayapp.worday.domain.model.Word
 import com.wordayapp.worday.feature.learn.component.DailyProgressCard
 import com.wordayapp.worday.feature.learn.component.SaveWordButton
@@ -154,6 +155,15 @@ fun HomeScreen(
                         )
                     }
                 }
+            }
+
+            // Yarıda kalan ders: kartlar bitmemiş olsa bile (ders alt menüden de açılabilir) devam önerilir.
+            state.resumableLesson != null -> {
+                val saved = state.resumableLesson!!
+                WordayButton(
+                    text = if (saved.isFinished) "Derse devam et" else "Derse devam et (Aşama ${saved.stage.ordinal + 1}/${LessonStage.entries.size})",
+                    onClick = onNavigateToQuiz
+                )
             }
 
             state.allWordsSeen -> {

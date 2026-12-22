@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.wordayapp.worday.data.local.database.WordayDatabase
 import com.wordayapp.worday.data.local.database.dao.DailySessionDao
+import com.wordayapp.worday.data.local.database.dao.LessonSessionDao
 import com.wordayapp.worday.data.local.database.dao.UserProgressDao
 import com.wordayapp.worday.data.local.database.dao.WordDao
 import com.wordayapp.worday.data.local.database.migration.ALL_MIGRATIONS
@@ -43,4 +44,7 @@ object DatabaseModule {
 
     @Provides
     fun provideDailySessionDao(db: WordayDatabase): DailySessionDao = db.dailySessionDao()
+
+    @Provides
+    fun provideLessonSessionDao(db: WordayDatabase): LessonSessionDao = db.lessonSessionDao()
 }

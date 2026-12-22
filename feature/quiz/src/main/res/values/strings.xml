@@ -14,6 +14,18 @@
     <string name="lesson_position">%1$d / %2$d</string>
     <string name="lesson_review_position">Tekrar · %1$d / %2$d</string>
 
+    <!-- Çıkış onayı -->
+    <string name="lesson_exit_title">Dersten çıkılsın mı?</string>
+    <string name="lesson_exit_message">İlerlemen kaydedildi. Ana sayfadan kaldığın yerden devam edebilirsin.</string>
+    <string name="lesson_exit_message_practice">Bu pratik kaydedilmez.</string>
+    <string name="lesson_exit_confirm">Çık</string>
+    <string name="lesson_exit_stay">Devam et</string>
+
+    <!-- Pratik: aşama seçimi -->
+    <string name="lesson_pick_subtitle">Neyi çalışmak istersin? Pratik serini ve kelime ilerlemeni değiştirmez.</string>
+    <string name="lesson_pick_all">Tüm ders (5 aşama)</string>
+    <string name="lesson_pick_single">Tek aşama</string>
+
     <!-- Yönergeler -->
     <string name="lesson_hint_recognize">Türkçe anlamını seç</string>
     <string name="lesson_hint_recall">İngilizcesini seç</string>

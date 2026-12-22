@@ -4,6 +4,7 @@ import com.wordayapp.worday.domain.lesson.LessonAnswers
 import com.wordayapp.worday.domain.lesson.LessonStage
 import com.wordayapp.worday.domain.lesson.lessonWord
 import com.wordayapp.worday.domain.model.Word
+import com.wordayapp.worday.domain.repository.LessonSnapshotRepository
 import com.wordayapp.worday.domain.repository.TransactionRunner
 import com.wordayapp.worday.domain.repository.UserProgressRepository
 import com.wordayapp.worday.domain.repository.WordRepository
@@ -31,6 +32,7 @@ class CompleteLessonUseCaseTest {
     private val progressRepository = mockk<UserProgressRepository> {
         coEvery { recordLessonResult(any(), any(), any(), any()) } just Runs
     }
+    private val snapshotRepository = mockk<LessonSnapshotRepository> { coEvery { clear() } just Runs }
     private var transactionCalls = 0
     private val transaction = object : TransactionRunner {
         override suspend fun <T> invoke(block: suspend () -> T): T { transactionCalls++; return block() }
@@ -39,7 +41,7 @@ class CompleteLessonUseCaseTest {
         override fun nowMillis() = now
         override fun zone(): ZoneId = ZoneId.of("Europe/Istanbul")
     }
-    private val useCase = CompleteLessonUseCase(wordRepository, progressRepository, transaction, time)
+    private val useCase = CompleteLessonUseCase(wordRepository, progressRepository, snapshotRepository, transaction, time)
     private val words = (1..10).map { lessonWord(it) }
 
     /** Kelime 1 hiç yanlış yapmaz, kelime 2 her aşamada yanlış yapar, diğerleri [othersCorrect] aşamada doğru. */
@@ -70,6 +72,7 @@ class CompleteLessonUseCaseTest {
         assertEquals(now + TimeUnit.DAYS.toMillis(1), byId.getValue(2).nextReviewDate) // ertesi gün tekrar
         assertTrue(byId.getValue(1).easeFactor > byId.getValue(3).easeFactor)     // 0 yanlış > 1 yanlış
         coVerify { progressRepository.recordLessonResult(37, 50, true, 10) }
+        coVerify(exactly = 1) { snapshotRepository.clear() } // yarıda kalma kaydı da silinir
         assertEquals(1, transactionCalls)
     }
 
@@ -80,6 +83,7 @@ class CompleteLessonUseCaseTest {
         assertFalse(result.passed)
         coVerify(exactly = 0) { wordRepository.updateWords(any()) }
         coVerify { progressRepository.recordLessonResult(21, 50, false, 10) }
+        coVerify(exactly = 0) { snapshotRepository.clear() }
     }
 
     @Test

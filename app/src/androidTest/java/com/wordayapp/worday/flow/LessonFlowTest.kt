@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import com.wordayapp.worday.MainActivity
+import com.wordayapp.worday.data.local.database.dao.LessonSessionDao
 import com.wordayapp.worday.data.local.database.dao.UserProgressDao
 import com.wordayapp.worday.data.local.database.dao.WordDao
 import com.wordayapp.worday.data.local.database.entity.UserProgressEntity
@@ -25,6 +26,8 @@ import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -36,7 +39,8 @@ import javax.inject.Inject
  * 1) 3 aşamada her şey yanlış → %40, kalır, hiçbir şey kaydedilmez; yanlışlar aşama sonunda puansız tekrar edilir.
  * 2) "Zayıf aşamaları tekrar et" yalnızca o 3 aşamayı getirir → geçer: seri 1, SM-2 uygulanır.
  * 3) Zorlanılan kelime sonuç ekranından kelime defterine kaydedilir.
- * 4) Pratik ders: aynı kelimeler, hiçbir şey kaydedilmez.
+ * 4) Pratik ders: tek aşama (Yaz) seçilir; aynı kelimeler, hiçbir şey kaydedilmez.
+ * Ayrıca: yarıda bırakılan ders ana sayfadan kaldığı yerden devam eder (US-19).
  */
 @HiltAndroidTest
 class LessonFlowTest {
@@ -46,6 +50,7 @@ class LessonFlowTest {
 
     @Inject lateinit var wordDao: WordDao
     @Inject lateinit var progressDao: UserProgressDao
+    @Inject lateinit var lessonSessionDao: LessonSessionDao
     @Inject lateinit var preferences: UserPreferencesDataStore
 
     private val words = uiTestWords()
@@ -104,12 +109,16 @@ class LessonFlowTest {
         compose.onNodeWithContentDescription("Kelime defterine kaydet").performClick()
         compose.waitUntil(5_000) { runBlocking { wordDao.getWordById(skipped!!)!!.isSaved } }
 
-        // 4) Pratik: aynı kelimeler, hiçbir şey değişmez
+        // 4) Pratik: tek aşama seçilir (Yaz); aynı kelimeler, hiçbir şey değişmez
         val reviewDates = runBlocking { lessonWordIds().map { wordDao.getWordById(it)!!.nextReviewDate } }
+        assertNull("Geçilen dersin yarıda kalma kaydı silinir", runBlocking { lessonSessionDao.get() })
         compose.onNodeWithText("Ana sayfaya dön").performClick()
         compose.waitForText("Bugünü tamamladın!")
         compose.onNodeWithText("Pratik ders").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.existsTag(LessonTags.PICK_ALL) }
+        compose.onNodeWithTag(LessonTags.pick(LessonStage.TYPE)).performScrollTo().performClick()
         val practice = playLesson { _, _ -> true }
+        assertEquals("Pratikte yalnızca seçilen aşama", listOf(LessonStage.TYPE), practice.mainStages)
         assertEquals("Pratikte bugünün kelimeleri", first.numbers, practice.numbers)
         compose.waitForText("Pratik bitti", substring = true)
         runBlocking {
@@ -117,6 +126,46 @@ class LessonFlowTest {
             assertEquals(1, progress.currentStreak)
             assertEquals(25, progress.totalAnswers)
             assertEquals(reviewDates, lessonWordIds().map { wordDao.getWordById(it)!!.nextReviewDate })
+            assertNull("Pratik kaydedilmez", lessonSessionDao.get())
+        }
+        // "Tekrar pratik yap" seçim ekranına döner
+        compose.onNodeWithText("Tekrar pratik yap").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.existsTag(LessonTags.PICK_ALL) }
+    }
+
+    @Test
+    fun yaridaBirakilanDersKaldigiYerdenDevamEder() {
+        compose.onNodeWithText("Lesson").performClick()
+
+        // Tanı bitti, Hatırla'nın 3. sorusunda çıkılır (onaylı)
+        val before = playLesson(stopAt = { stage, position -> stage == LessonStage.RECALL && position == "3 / $GOAL" }) { _, _ -> true }
+        assertEquals(listOf(LessonStage.RECOGNIZE, LessonStage.RECALL), before.mainStages)
+        compose.onNodeWithContentDescription("Dersten çık").performClick()
+        compose.waitForText("Dersten çıkılsın mı?")
+        compose.onNodeWithTag(LessonTags.EXIT_CONFIRM).performClick()
+
+        // Ana sayfa devam etmeyi önerir; kayıtta Tanı'nın 5 cevabı ve Hatırla'nın ilk 2 cevabı var
+        compose.waitForText("Derse devam et (Aşama 2/5)")
+        val saved = runBlocking { lessonSessionDao.get() }
+        assertNotNull(saved)
+        assertEquals(2, saved!!.exerciseIndex)
+
+        // Devam: aynı soru (Hatırla 3/5) gelir, ders sonuna kadar oynanır
+        compose.onNodeWithText("Derse devam et (Aşama 2/5)").performScrollTo().performClick()
+        compose.waitUntil(5_000) { currentStage() == (LessonStage.RECALL to false) }
+        assertEquals("3 / $GOAL", compose.onNodeWithTag(LessonTags.POSITION).fetchSemanticsNode().text())
+        val after = playLesson { _, _ -> true }
+        assertEquals(listOf(LessonStage.RECALL, LessonStage.MATCH, LessonStage.CLOZE, LessonStage.TYPE), after.mainStages)
+
+        // Çıkmadan önceki cevaplar da sayılır: 25/25
+        compose.waitForText("Günü tamamladın", substring = true)
+        assertTrue(compose.exists("%100"))
+        runBlocking {
+            val progress = progressDao.getProgress()!!
+            assertEquals(1, progress.currentStreak)
+            assertEquals(25, progress.totalAnswers)
+            assertEquals(25, progress.totalCorrectAnswers)
+            assertNull("Geçilince kayıt silinir", lessonSessionDao.get())
         }
     }
 
@@ -137,8 +186,12 @@ class LessonFlowTest {
     /**
      * Sonuç ekranı gelene kadar oynar. [correct] (aşama, kelime no) → doğru mu cevaplansın.
      * Puansız tekrar turları her zaman doğru cevaplanır. Kelime no = test kelimesinin id'si.
+     * [stopAt] (aşama, "3 / 5" gibi sıra) true dönerse o alıştırmaya dokunmadan durur.
      */
-    private fun playLesson(correct: (LessonStage, Int) -> Boolean): Played {
+    private fun playLesson(
+        stopAt: (LessonStage, String) -> Boolean = { _, _ -> false },
+        correct: (LessonStage, Int) -> Boolean,
+    ): Played {
         val played = Played()
         while (true) {
             compose.waitUntil(15_000) { resultShown() || currentStage() != null }
@@ -150,6 +203,7 @@ class LessonFlowTest {
             val roundOver = seen.first == LessonStage.MATCH && compose.onAllNodes(matchLeftNodes).fetchSemanticsNodes().isEmpty()
             if (roundOver || currentStage() != seen) continue
             val (stage, review) = seen
+            if (!review && stopAt(stage, compose.onNodeWithTag(LessonTags.POSITION).fetchSemanticsNode().text())) break
             val list = if (review) played.reviewStages else played.mainStages
             if (list.lastOrNull() != stage) list += stage
 
