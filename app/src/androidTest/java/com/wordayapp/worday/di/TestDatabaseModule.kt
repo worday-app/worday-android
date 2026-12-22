@@ -5,6 +5,7 @@ import androidx.room.Room
 import com.wordayapp.worday.data.di.DatabaseModule
 import com.wordayapp.worday.data.local.database.WordayDatabase
 import com.wordayapp.worday.data.local.database.dao.DailySessionDao
+import com.wordayapp.worday.data.local.database.dao.LessonSessionDao
 import com.wordayapp.worday.data.local.database.dao.UserProgressDao
 import com.wordayapp.worday.data.local.database.dao.WordDao
 import dagger.Module
@@ -27,4 +28,5 @@ object TestDatabaseModule {
     @Provides fun provideWordDao(db: WordayDatabase): WordDao = db.wordDao()
     @Provides fun provideUserProgressDao(db: WordayDatabase): UserProgressDao = db.userProgressDao()
     @Provides fun provideDailySessionDao(db: WordayDatabase): DailySessionDao = db.dailySessionDao()
+    @Provides fun provideLessonSessionDao(db: WordayDatabase): LessonSessionDao = db.lessonSessionDao()
 }
