@@ -12,6 +12,7 @@ import com.wordayapp.worday.domain.model.Word
  * - Puanlı tur bitince o aşamada yanlış yapılan kelimeler aynı formatta bir kez daha sorulur
  *   ([isReview]); bu tur puanı değiştirmez.
  * - Son aşama bitince [isFinished]. Ders kalındıysa [retryWeakStages] yalnızca %60 altı aşamaları yeniden başlatır.
+ * - Yarıda kalan ders [snapshot] ile kaydedilir, [restore] ile aynı yerden kurulur (US-19).
  */
 data class LessonSession(
     val words: List<Word>,
@@ -90,6 +91,20 @@ data class LessonSession(
         )
     }
 
+    /** Kaydedilecek durum. Plan saklanmaz: [restore] onu aynı tohumla yeniden kurar. */
+    fun snapshot(day: Long): LessonSnapshot = LessonSnapshot(
+        day = day,
+        wordIds = words.map { it.id },
+        stageOrder = stageOrder,
+        stageIndex = stageIndex,
+        exerciseIndex = exerciseIndex,
+        isReview = isReview,
+        attempt = attempt,
+        pending = pending,
+        answers = answers,
+        isFinished = isFinished,
+    )
+
     private fun startStage(index: Int): LessonSession {
         if (index >= stageOrder.size) return copy(isFinished = true, isReview = false, exerciseIndex = 0)
         return copy(
@@ -104,9 +119,61 @@ data class LessonSession(
         /** Tekrar turlarının tohumu ana turlarla çakışmasın. */
         private const val REVIEW_ROUND_BASE = 100
 
-        fun start(words: List<Word>, candidates: List<Word>, builder: LessonBuilder): LessonSession {
+        /** [stages]: pratikte tek aşama seçilebilir; günün dersi her zaman 5 aşamadır. */
+        fun start(
+            words: List<Word>,
+            candidates: List<Word>,
+            builder: LessonBuilder,
+            stages: List<LessonStage> = LessonStage.entries,
+        ): LessonSession {
             require(words.isNotEmpty()) { "Ders için en az bir kelime gerekir" }
-            return LessonSession(words, candidates, builder)
+            require(stages.isNotEmpty()) { "Ders için en az bir aşama gerekir" }
+            return LessonSession(words, candidates, builder, stageOrder = stages)
+        }
+
+        /**
+         * Kayıttan dersi kurar. Kayıt bu kelimelere ait değilse veya tutarsızsa null döner (ders baştan başlar).
+         *
+         * Kelimeler kayıttaki sırayla dizilir: plan kelime sırasına bağlıdır, sıra değişirse sorular da değişirdi.
+         * Kayıt bir cevap ile "sonraki" arasında alındıysa (ör. cevaptan hemen sonra uygulama kapandı), cevaplanmış
+         * alıştırma tekrar gösterilmez, sıradakine geçilir.
+         */
+        fun restore(
+            snapshot: LessonSnapshot,
+            words: List<Word>,
+            candidates: List<Word>,
+            builder: LessonBuilder,
+        ): LessonSession? {
+            val byId = words.associateBy { it.id }
+            if (snapshot.wordIds.isEmpty() || snapshot.wordIds.toSet() != byId.keys) return null
+            val ordered = snapshot.wordIds.map { byId.getValue(it) }
+            val stage = snapshot.stageOrder.getOrNull(snapshot.stageIndex) ?: return null
+
+            val plan = if (snapshot.isReview) {
+                val wrongIds = snapshot.answers.wrongWordIds(stage).toSet()
+                val wrongWords = ordered.filter { it.id in wrongIds }
+                if (wrongWords.isEmpty()) return null
+                builder.buildStage(stage, wrongWords, candidates, round = REVIEW_ROUND_BASE + snapshot.attempt)
+            } else {
+                builder.buildStage(stage, ordered, candidates, round = snapshot.attempt)
+            }
+            val session = LessonSession(
+                words = ordered,
+                candidates = candidates,
+                builder = builder,
+                stageOrder = snapshot.stageOrder,
+                stageIndex = snapshot.stageIndex,
+                plan = plan,
+                exerciseIndex = snapshot.exerciseIndex.coerceIn(0, plan.exercises.lastIndex.coerceAtLeast(0)),
+                isReview = snapshot.isReview,
+                attempt = snapshot.attempt,
+                pending = snapshot.pending,
+                answers = snapshot.answers,
+                isFinished = snapshot.isFinished,
+            )
+            val current = session.current ?: return session
+            val alreadyAnswered = !session.isReview && current.words.all { it.id in session.pending }
+            return if (alreadyAnswered) session.next() else session
         }
     }
 }
