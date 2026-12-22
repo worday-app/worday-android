@@ -268,14 +268,15 @@
 - [ ] Her deneme ayrı `daily_sessions` satırı yerine günün kaydını günceller.
 
 ### US-19 · Quiz ekranından çıkış ve süreç ölümüne dayanıklılık
+**Durum:** ✅ Tamamlandı (21.12.2026, US-20 PR 3/3 ile)  
 **Öncelik:** S · **SP:** 3
 
 **Kabul Kriterleri**
-- [ ] Üst barda "✕" + "Quizden çıkılsın mı?" onayı (`onNavigateBack` şu an kullanılmıyor).
-- [ ] `QuizState` (soru sırası, cevaplar) `SavedStateHandle`'da tutulur.
+- [x] Üst barda "✕" (ve geri tuşu) + "Dersten çıkılsın mı?" onayı.
+- [x] Ders durumu (aşama, sıra, cevaplar) korunur. `SavedStateHandle` yerine veritabanı (`lesson_session`, v4): uygulama tamamen kapansa da ana sayfada "Derse devam et (Aşama x/5)" çıkar, aynı soru aynı şıklarla gelir.
 
 ### US-20 · Ek quiz formatları → 5 aşamalı günlük ders
-**Durum:** 🔄 Devam ediyor (PR 1/3 domain + veri ✅ #24 · PR 2/3 ekranlar ✅ · PR 3/3 yarıda kalan derse devam + tek aşama pratik)  
+**Durum:** ✅ Tamamlandı (21.12.2026 · PR 1/3 domain + veri #24 · PR 2/3 ekranlar #25 · PR 3/3 yarıda kalan derse devam + tek aşama pratik)  
 **Öncelik:** M · **SP:** 21 (3 PR'a bölündü) · **Tasarım:** `analysis/design/gunluk_ders_tasarimi.md`
 
 > README "4 quiz formatı" vaat ediyor; kodda yalnızca EN → TR çoktan seçmeli var.
@@ -283,10 +284,10 @@
 **Kapsam genişletildi (kullanıcı kararı, 19–20.12.2026):** Quiz yerine 5 aşamalı günlük ders — Tanı (EN→TR), Hatırla (TR→EN), Eşleştir, Cümlede kullan, Yaz. Toplam %60 ile geçer; kalınca yalnız %60 altı aşamalar tekrarlanır; her aşama sonunda yanlışlar bir kez daha (puansız); yazmada 5+ harfli kelimelerde 1 harf hatası kabul; günlük hedef 5/10/15. Aşağıdaki ilk kabul kriterleri tasarımla güncellendi (dinle-seç bu kapsamda yok).
 
 **Kabul Kriterleri**
-- [ ] TR → EN çoktan seçmeli.
-- [ ] Dinle ve seç (TTS).
-- [ ] Boşluk doldurma (örnek cümleden kelime çıkarılır).
-- [ ] Format seçimi soru bazında karışık; strateji deseni (`QuizQuestionFactory`).
+- [x] TR → EN çoktan seçmeli (Hatırla).
+- [ ] Dinle ve seç (TTS). → Bu kapsamda yok.
+- [x] Boşluk doldurma (örnek cümleden kelime çıkarılır) (Cümlede kullan).
+- [x] ~~Format seçimi soru bazında karışık~~ → Her aşama tek format; pratikte tek aşama seçilebilir.
 
 ### US-21 · Çeldirici kalitesi ve uç durumlar
 **Öncelik:** S · **SP:** 2

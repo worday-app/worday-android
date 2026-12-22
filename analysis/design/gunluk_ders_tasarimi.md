@@ -113,6 +113,14 @@ Böylece "dersi geçtim ama bu kelimeyi bilmiyorum" durumu SM-2'ye doğru yansı
 
 Ders durumu (gün, aşama, adım, verilen cevaplar) her cevaptan sonra veritabanına yazılır (`lesson_session` tablosu, tek satır). Uygulama kapanıp açılınca Home'da "Derse devam et (Aşama 3/5)" görünür. Gün değişince eski oturum silinir. Pratik oturumları kaydedilmez.
 
+Uygulama notları (PR 3, 21.12.2026):
+- **Sorular saklanmaz**, yalnızca yer ve cevaplar (`LessonSnapshot`). Plan gün tohumuyla aynı kelimelerden her seferinde aynı çıktığı için devam edince aynı soru aynı şıklarla gelir. Günün kelimeleri değiştiyse (ör. hedef değişti) kayıt kullanılmaz, ders baştan başlar.
+- Cevap verilip sonraki soruya geçmeden kapatıldıysa o soru tekrar sorulmaz. Eşleştirmede turun eşleşmiş çiftleri eşleşmiş görünür.
+- Sonuç ekranında kapatılan ders: kalındıysa sonuç ekranı ("Zayıf aşamaları tekrar et") geri gelir; geçildi ama kaydedilemediyse kaydetme yeniden denenir.
+- Geçilen dersin kaydı, sonucu yazan transaction içinde silinir (`CompleteLessonUseCase`). Kalınan ders kaydı durur.
+- **Çıkış onaylıdır** (✕ ve geri tuşu): "Dersten çıkılsın mı? İlerlemen kaydedildi…" (kullanıcı kararı, 21.12.2026). Pratikte: "Bu pratik kaydedilmez."
+- **Pratik başında seçim ekranı:** "Tüm ders (5 aşama)" veya tek aşama (kullanıcı kararı, 21.12.2026). "Tekrar pratik yap" seçim ekranına döner.
+
 ## 8. Teknik yapı
 
 ```
