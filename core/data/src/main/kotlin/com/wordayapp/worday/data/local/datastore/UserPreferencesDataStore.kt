@@ -84,6 +84,11 @@ class UserPreferencesDataStore @Inject constructor(
         context.dataStore.edit { it[Keys.IS_ONBOARDING_COMPLETED] = true }
     }
 
+    /** Tüm tercihleri siler; uygulama ilk kurulumdaki gibi onboarding'le açılır. UI testleri her test başında kullanır. */
+    suspend fun clear() {
+        context.dataStore.edit { it.clear() }
+    }
+
     suspend fun incrementAiUsageCount() {
         context.dataStore.edit {
             it[Keys.FREE_AI_USAGE_COUNT] = (it[Keys.FREE_AI_USAGE_COUNT] ?: 0) + 1
