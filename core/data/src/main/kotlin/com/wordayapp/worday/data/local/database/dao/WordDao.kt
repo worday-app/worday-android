@@ -130,12 +130,6 @@ abstract class WordDao {
     )
     abstract fun getSavedWords(): Flow<List<WordWithProgress>>
 
-    @Query("SELECT $WORD_WITH_PROGRESS ORDER BY RANDOM() LIMIT 20")
-    abstract suspend fun getLevelTestWords(): List<WordWithProgress>
-
-    @Query("SELECT $WORD_WITH_PROGRESS WHERE w.level = :level ORDER BY RANDOM() LIMIT :count")
-    abstract suspend fun getLevelTestWords(level: String, count: Int): List<WordWithProgress>
-
     @Query("SELECT COUNT(*) FROM word_progress WHERE isLearned = 1")
     abstract fun getLearnedWordCount(): Flow<Int>
 
