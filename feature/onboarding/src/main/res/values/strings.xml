@@ -1,3 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Seviye testi (onboarding İngilizce) -->
+    <string name="level_test_question">Question %1$d</string>
+    <string name="level_test_hint_meaning">What does this word mean?</string>
+    <string name="level_test_hint_word">Which English word means this?</string>
+    <string name="level_test_dont_know">I don\'t know</string>
+    <string name="level_test_dont_know_note">Not sure? Choose \"I don\'t know\" instead of guessing. It makes your result more accurate.</string>
+    <string name="level_test_skip">Skip level test</string>
+    <string name="level_test_load_error">The level test could not be loaded.</string>
+    <string name="level_test_retry">Try again</string>
+
+    <!-- Sonuç -->
+    <string name="level_test_result_title">Your level</string>
+    <string name="level_test_result_body_start">We\'ll start you with the basics.</string>
+    <string name="level_test_result_body">You know most words below %1$s. We\'ll start you at %1$s.</string>
+    <string name="level_test_result_body_top">You know most words up to %1$s. We\'ll start you at %1$s, our highest level.</string>
+    <string name="level_test_result_scores">Your answers</string>
+    <string name="level_test_result_score">%1$d / %2$d correct</string>
+    <string name="level_test_result_start">Start with %1$s</string>
+    <string name="level_test_result_choose">Choose another level</string>
+
+    <!-- Seviye adları -->
+    <string name="level_name_a1">Beginner</string>
+    <string name="level_name_a2">Elementary</string>
+    <string name="level_name_b1">Intermediate</string>
+    <string name="level_name_b2">Upper Intermediate</string>
+    <string name="level_name_c1">Advanced</string>
+    <string name="level_name_c2">Proficient</string>
 </resources>

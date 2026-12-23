@@ -143,6 +143,12 @@ fun WordayNavGraph(
                             popUpTo(Screen.Onboarding.route)
                         }
                     },
+                    // Sonuç ekranında "Choose another level": testin önerisi yerine elle seçim
+                    onChooseLevel = {
+                        navController.navigate(Screen.LevelSelection.route) {
+                            popUpTo(Screen.Onboarding.route)
+                        }
+                    },
                     onSkip = {
                         navController.navigate(Screen.Goal.route) {
                             popUpTo(Screen.Onboarding.route)
