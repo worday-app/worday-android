@@ -44,11 +44,9 @@ class LessonBuilder(private val seed: Long) {
     }
 
     private fun recall(word: Word, pool: List<Word>, random: Random): ChoiceExercise {
-        val first = TextRules.key(word.english).firstOrNull()
-        val distractors = distractors(word, pool, random, similarity = { candidate ->
-            val c = TextRules.key(candidate.english)
-            (if (c.firstOrNull() == first) 2 else 0) + (if (kotlin.math.abs(c.length - word.english.length) <= 2) 1 else 0)
-        }) { TextRules.key(it.english) }.map { it.english }
+        val distractors = distractors(word, pool, random, similarity = DistractorRules.spellingSimilarity(word)) {
+            TextRules.key(it.english)
+        }.map { it.english }
         val prompt = ChoicePrompt.TurkishMeaning(TextRules.displayTurkish(word.turkish))
         return choice(LessonStage.RECALL, word, prompt, word.english, distractors, random)
     }
@@ -98,10 +96,6 @@ class LessonBuilder(private val seed: Long) {
         return ChoiceExercise(stage, word, prompt, options, options.indexOf(correct))
     }
 
-    /**
-     * [word] için en fazla 3 çeldirici. [answerKey] şıkta görünecek metnin karşılaştırma anahtarıdır.
-     * Sıralama: önce [preferIds], sonra aynı tür, sonra [similarity] puanı yüksek olanlar; eşitlikte rastgele.
-     */
     private fun distractors(
         word: Word,
         pool: List<Word>,
@@ -109,24 +103,7 @@ class LessonBuilder(private val seed: Long) {
         preferIds: Set<Int> = emptySet(),
         similarity: (Word) -> Int = { 0 },
         answerKey: (Word) -> String,
-    ): List<Word> {
-        val correctKey = answerKey(word)
-        val englishKey = TextRules.key(word.english)
-        val turkishKey = TextRules.key(word.turkish)
-        return pool.asSequence()
-            .filter { it.id != word.id }
-            .filter { TextRules.key(it.english) != englishKey && TextRules.key(it.turkish) != turkishKey }
-            .filter { answerKey(it) != correctKey && answerKey(it).isNotEmpty() }
-            .toList()
-            .shuffled(random)
-            .sortedWith(
-                compareByDescending<Word> { it.id in preferIds }
-                    .thenByDescending { it.type == word.type }
-                    .thenByDescending(similarity)
-            )
-            .distinctBy(answerKey)
-            .take(CHOICE_COUNT - 1)
-    }
+    ): List<Word> = DistractorRules.pick(word, pool, random, CHOICE_COUNT - 1, preferIds, similarity, answerKey)
 
     companion object {
         const val CHOICE_COUNT = 4
