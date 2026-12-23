@@ -15,6 +15,9 @@ import com.wordayapp.worday.domain.lesson.TextRules
 import com.wordayapp.worday.domain.lesson.TypeExercise
 import com.wordayapp.worday.domain.time.SystemTimeProvider
 import com.wordayapp.worday.domain.model.WordLevel
+import com.wordayapp.worday.domain.placement.LoanwordRule
+import com.wordayapp.worday.domain.placement.PlacementFormat
+import com.wordayapp.worday.domain.usecase.StartPlacementTestUseCase
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -110,6 +113,26 @@ class AssetDatabaseTest {
         val clozeTotal = WordLevel.WITH_CONTENT.size * 3 * 15
         assertTrue("Cümleyle sorulan: $sentenceCount / $clozeTotal", sentenceCount >= clozeTotal * 0.9)
         assertTrue(choiceCount > 0)
+    }
+
+    @Test
+    fun gercekKataloglaSeviyeTestiKurulurVeSonunaKadarCozulur() = runBlocking {
+        val start = StartPlacementTestUseCase(WordRepositoryImpl(db.wordDao(), SystemTimeProvider()), SystemTimeProvider())
+        var test = start()
+        assertEquals("İlk soru B1'den", WordLevel.B1, test.current!!.level)
+
+        // Her soruyu doğru cevaplayan kullanıcı: her seviyede soru ve 4 farklı şık bulunur
+        while (!test.isFinished) {
+            val q = test.current!!
+            assertEquals("${q.word.english}: 4 farklı şık ${q.options}", 4, q.options.toSet().size)
+            assertFalse("Türkçeye geçmiş kelime sorulmaz: ${q.word.english}/${q.word.turkish}",
+                LoanwordRule.isLoanword(q.word.english, q.word.turkish))
+            val correct = if (q.format == PlacementFormat.MEANING) TextRules.displayTurkish(q.word.turkish) else q.word.english
+            assertEquals(correct, q.options[q.correctIndex])
+            test = test.answer(q.correctIndex)
+        }
+        assertEquals(WordLevel.C1, test.result!!.level)
+        assertTrue("Soruların çoğu üst seviyelerden", test.answers.count { it.question.level >= WordLevel.B2 } >= test.answers.size / 2)
     }
 
     private companion object {

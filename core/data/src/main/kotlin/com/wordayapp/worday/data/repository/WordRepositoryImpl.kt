@@ -50,12 +50,6 @@ class WordRepositoryImpl @Inject constructor(
     override suspend fun unsaveWord(wordId: Int) =
         wordDao.setSaved(wordId, saved = false)
 
-    override suspend fun getLevelTestWords(): List<Word> =
-        wordDao.getLevelTestWords().map { it.toDomain() }
-
-    override suspend fun getLevelTestWords( level: WordLevel, count: Int ): List<Word> =
-        wordDao.getLevelTestWords(level.name, count).map { it.toDomain() }
-
     // --- Mapper'lar ---
 
     private fun WordWithProgress.toDomain() = Word(

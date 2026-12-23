@@ -22,7 +22,7 @@
 | **E5 — İstatistikler (stats)** | Gerçek veriye dayalı istatistik | US-23 … US-26 |
 | **E6 — Kelime Defteri (wordbook)** | Detay, filtreler, boş durumlar | US-27 … US-30 |
 | **E7 — Platform & Yayın** | Ayarlar, bildirim, i18n, Firebase, AdMob, release | US-31 … US-40 |
-| **E8 — İçerik Kalitesi** | Kelime kataloğunun doğruluğu | US-41 |
+| **E8 — İçerik Kalitesi** | Kelime kataloğunun doğruluğu, seviye tespiti | US-41, US-42 |
 
 ---
 
@@ -276,7 +276,7 @@
 - [x] Ders durumu (aşama, sıra, cevaplar) korunur. `SavedStateHandle` yerine veritabanı (`lesson_session`, v4): uygulama tamamen kapansa da ana sayfada "Derse devam et (Aşama x/5)" çıkar, aynı soru aynı şıklarla gelir.
 
 ### US-20 · Ek quiz formatları → 5 aşamalı günlük ders
-**Durum:** ✅ Tamamlandı (21.12.2026 · PR 1/3 domain + veri #24 · PR 2/3 ekranlar #25 · PR 3/3 yarıda kalan derse devam + tek aşama pratik)  
+**Durum:** ✅ Tamamlandı (21.12.2026 · PR 1/3 domain + veri #24 · PR 2/3 ekranlar #25 · PR 3/3 yarıda kalan derse devam + tek aşama pratik #26)  
 **Öncelik:** M · **SP:** 21 (3 PR'a bölündü) · **Tasarım:** `analysis/design/gunluk_ders_tasarimi.md`
 
 > README "4 quiz formatı" vaat ediyor; kodda yalnızca EN → TR çoktan seçmeli var.
@@ -414,7 +414,25 @@
 - [ ] Düzeltilmiş içerik `build_asset_db.py` ile asset'e taşınır; kullanıcı ilerlemesi (`word_progress`) etkilenmez (içerik güncelleme yolu: ADR-004 madde 2).
 - [ ] Doğrulama betiği: aynı İngilizce + farklı tür + aynı Türkçe kayıtları listeler (regresyon kontrolü).
 
-**Not:** Ders motoru (US-20) bu düzeltmeden bağımsız çalışır; o güne kadar günün listesinde her İngilizce kelimeden tek kayıt seçilir ve aynı Türkçeyi taşıyan kelimeler aynı soruda çeldirici olmaz.
+**Not:** Ders motoru (US-20) bu düzeltmeden bağımsız çalışır; o güne kadar günün listesinde her İngilizce kelimeden tek kayıt seçilir ve aynı Türkçeyi taşıyan kelimeler aynı soruda çeldirici olmaz. Seviye testi (US-42) de aynı kurallarla çeldirici seçer.
+
+### US-42 · Gerçekçi seviye testi (uyarlanabilir)
+**Durum:** 🔄 Geliştirmede (22.12.2026)  
+**Öncelik:** M · **SP:** 8 · **Modül:** `:core:domain`, `:feature:onboarding` · **Tasarım:** `analysis/design/seviye_testi_tasarimi.md`
+
+> **Yeni bir** kullanıcı olarak, **seviye testinin beni gerçek seviyeme yerleştirmesini istiyorum**, **böylece** ne çok kolay ne çok zor kelimelerle başlayayım.
+
+**Tespit (22.12.2026):** Eski test her seviyeden birkaç soru sorup "geçti/kaldı" diyordu; şans payını (4 şıkta %25) ve Türkçeye geçmiş kelimeleri (`hotel` → "otel") hesaba katmıyordu. Aynı kullanıcı modeliyle yapılan simülasyonda A2–B2 kullanıcılarının ~%80'ini olduğundan yükseğe yerleştirdi (bir kullanıcı C1 çıktı, değildi).
+
+**Ürün kararları (kullanıcı, 22.12.2026):** Uyarlanabilir test (CAT) · sonuç ekranı + başka seviye seçebilme · "Bilmiyorum" seçeneği · yönler karışık (EN→TR / TR→EN) · çeldiriciler aynı seviye ve türden · soru seviyesi gösterilmez · Türkçeye geçmiş kelimeler sorulmaz.
+
+**Kabul Kriterleri**
+- [x] Test B1'den başlar; her cevaptan sonra sıradaki soru tahmini seviyeye göre seçilir (IRT, şans payı dahil).
+- [x] Sonuç yeterince kesinleşince biter (en az 12, en çok 30 soru); hiç bilmeyen 12 soruda A1 alır.
+- [x] "Bilmiyorum" butonu; doğru/yanlış geri bildirimi gösterilmez.
+- [x] Sonuç ekranı: seviye, seviye bazında doğru sayısı, "Start with B1" ve "Choose another level".
+- [x] Simülasyon (5 seviye × 300 sanal kullanıcı): tam isabet ≥ %70, ±1 seviye ≥ %97, olduğundan yüksek ≤ %15; rastgele cevaplayan A2'yi geçmez.
+- [x] Gerçek katalogla test baştan sona çözülebilir (her soruda 4 farklı şık, Türkçeye geçmiş kelime yok).
 
 ---
 

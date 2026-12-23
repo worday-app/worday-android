@@ -25,6 +25,4 @@ interface WordRepository {
     suspend fun updateWords(words: List<Word>)
     suspend fun saveWord(wordId: Int)
     suspend fun unsaveWord(wordId: Int)
-    suspend fun getLevelTestWords(): List<Word>
-    suspend fun getLevelTestWords(level: WordLevel, count: Int): List<Word>
 }
