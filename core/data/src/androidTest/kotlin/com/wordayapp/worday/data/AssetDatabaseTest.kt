@@ -78,7 +78,7 @@ class AssetDatabaseTest {
      */
     @Test
     fun gercekKatalogla5AsamaliDersKurulur() = runBlocking {
-        val repo = WordRepositoryImpl(db.wordDao(), SystemTimeProvider())
+        val repo = WordRepositoryImpl(db.wordDao())
         var choiceCount = 0
         var sentenceCount = 0
         for (level in WordLevel.WITH_CONTENT) {
@@ -117,7 +117,7 @@ class AssetDatabaseTest {
 
     @Test
     fun gercekKataloglaSeviyeTestiKurulurVeSonunaKadarCozulur() = runBlocking {
-        val start = StartPlacementTestUseCase(WordRepositoryImpl(db.wordDao(), SystemTimeProvider()), SystemTimeProvider())
+        val start = StartPlacementTestUseCase(WordRepositoryImpl(db.wordDao()), SystemTimeProvider())
         var test = start()
         assertEquals("İlk soru B1'den", WordLevel.B1, test.current!!.level)
 

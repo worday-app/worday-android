@@ -39,10 +39,22 @@ abstract class WordDao {
         SELECT $WORD_COLUMNS, $PROGRESS_COLUMNS
         FROM word_progress p INNER JOIN words w ON w.id = p.wordId
         WHERE p.nextReviewDate > 0 AND p.nextReviewDate <= :now
-        ORDER BY p.nextReviewDate
+        ORDER BY p.nextReviewDate, w.id
         """
     )
     abstract fun getWordsDueForReview(now: Long): Flow<List<WordWithProgress>>
+
+    /** Tekrar oturumu (US-07): tekrar zamanı gelmiş en fazla [limit] kelime, en gecikmiş önce. */
+    @Query(
+        """
+        SELECT $WORD_COLUMNS, $PROGRESS_COLUMNS
+        FROM word_progress p INNER JOIN words w ON w.id = p.wordId
+        WHERE p.nextReviewDate > 0 AND p.nextReviewDate <= :now
+        ORDER BY p.nextReviewDate, w.id
+        LIMIT :limit
+        """
+    )
+    abstract suspend fun getReviewBatch(now: Long, limit: Int): List<WordWithProgress>
 
     // ---------- Günün kelimeleri (US-08) ----------
 
