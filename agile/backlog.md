@@ -121,18 +121,21 @@
 ## E2 — Gerçek Aralıklı Tekrar
 
 ### US-07 · Tekrar oturumu (Review Session)
-**Öncelik:** M · **SP:** 8 · **Modül:** `:feature:quiz`, `:feature:learn`, `:core:domain`
+**Durum:** 🔄 Geliştirmede (26.12.2026)  
+**Öncelik:** M · **SP:** 8 · **Modül:** `:feature:quiz`, `:feature:learn`, `:core:domain` · **Tasarım:** `analysis/design/gunluk_ders_tasarimi.md` §12
 
 > **Bir** kullanıcı olarak, **tekrar zamanı gelmiş kelimelerin bana sorulmasını istiyorum**, **böylece** öğrendiklerimi unutmayayım.
 
 **Tespit:** Quiz yalnızca `repetitionCount = 0` kelimeleri soruyor; "Tekrar Zamanı" listesi (`reviewWords.take(5)`) yalnızca görüntüleniyor. SM-2 fiilen tek seferlik.
 
+**Ürün kararları (kullanıcı, 26.12.2026):** Hatırla + Yaz aşamaları · geçme sınırı yok, SM-2 kelime bazında (yanlış varsa yarın) · her zaman açılır.
+
 **Kabul Kriterleri**
-- [ ] Home'da "Tekrar Zamanı (N kelime)" kartı + "Tekrar et" butonu.
-- [ ] `QuizViewModel` bir `QuizMode { DAILY, REVIEW }` navigasyon argümanı alır; REVIEW modunda `GetWordsDueForReviewUseCase` kullanılır.
-- [ ] Tekrar oturumu günlük quiz kilidinden (`lastQuizCompletedDate`) bağımsızdır, seriyi etkilemez (ürün kararı).
-- [ ] Günlük oturum başına en fazla 20 tekrar (ayarlanabilir); en çok gecikmiş olanlar önce.
-- [ ] Due kelime sorgusu `Flow` içinde `now`'u sabit yakalamamalı (şu an `System.currentTimeMillis()` akış oluşturulurken bir kez alınıyor) → `now` parametresiyle her açılışta yeniden sorgu.
+- [x] Home'da "Tekrar Zamanı (N kelime)" kartı + "Tekrar et" butonu.
+- [x] ~~`QuizViewModel` bir `QuizMode { DAILY, REVIEW }` navigasyon argümanı alır~~ → `LessonViewModel` `mode` argümanı alır (`LessonMode.REVIEW`); kelimeler `PrepareReviewUseCase` ile gelir.
+- [x] Tekrar oturumu günlük quiz kilidinden (`lastQuizCompletedDate`) bağımsızdır, seriyi etkilemez (ürün kararı).
+- [x] Oturum başına en fazla 20 tekrar; en çok gecikmiş olanlar önce. (Ayar ekranı yok: `ReviewRules.MAX_WORDS`.)
+- [x] Due kelime sorgusu `now`'u sabit yakalamaz: `now` parametre, ana sayfa her 5 dakikada yeniden sorgular.
 
 ### US-08 · Kelime havuzu offset modelinin yeniden tasarımı
 **Durum:** ✅ Tamamlandı (19.12.2026, Sprint 2)  
@@ -417,7 +420,7 @@
 **Not:** Ders motoru (US-20) bu düzeltmeden bağımsız çalışır; o güne kadar günün listesinde her İngilizce kelimeden tek kayıt seçilir ve aynı Türkçeyi taşıyan kelimeler aynı soruda çeldirici olmaz. Seviye testi (US-42) de aynı kurallarla çeldirici seçer.
 
 ### US-42 · Gerçekçi seviye testi (uyarlanabilir)
-**Durum:** 🔄 Geliştirmede (22.12.2026)  
+**Durum:** ✅ Tamamlandı (23.12.2026, #27)  
 **Öncelik:** M · **SP:** 8 · **Modül:** `:core:domain`, `:feature:onboarding` · **Tasarım:** `analysis/design/seviye_testi_tasarimi.md`
 
 > **Yeni bir** kullanıcı olarak, **seviye testinin beni gerçek seviyeme yerleştirmesini istiyorum**, **böylece** ne çok kolay ne çok zor kelimelerle başlayayım.

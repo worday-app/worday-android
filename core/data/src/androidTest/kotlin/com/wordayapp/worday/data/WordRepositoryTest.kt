@@ -29,7 +29,7 @@ class WordRepositoryTest {
     fun setUp() {
         db = inMemoryDatabase()
         time = FakeTimeProvider()
-        repo = WordRepositoryImpl(db.wordDao(), time)
+        repo = WordRepositoryImpl(db.wordDao())
     }
 
     @After
@@ -110,8 +110,28 @@ class WordRepositoryTest {
             )
         )
 
-        val due = repo.getWordsDueForReview().first().map { it.id }.toSet()
+        val due = repo.getWordsDueForReview(time.nowMillis()).first().map { it.id }.toSet()
         assertEquals(setOf(1, 2), due)
+    }
+
+    @Test
+    fun tekrarOturumuEnGecikmisKelimelerleSinirliGelir() = runTest {
+        val now = time.nowMillis()
+        val hour = TimeUnit.HOURS.toMillis(1)
+        db.insertTestWords(
+            listOf(
+                testWord(1, repetitionCount = 1, nextReviewDate = now - 1 * hour),
+                testWord(2, repetitionCount = 1, nextReviewDate = now - 5 * hour), // en gecikmiş
+                testWord(3, repetitionCount = 1, nextReviewDate = now - 3 * hour),
+                testWord(4, repetitionCount = 1, nextReviewDate = now + hour),     // henüz değil
+                testWord(5),                                                       // hiç çalışılmamış
+            )
+        )
+
+        assertEquals(listOf(2, 3), repo.getReviewBatch(now, limit = 2).map { it.id })
+        assertEquals(listOf(2, 3, 1), repo.getReviewBatch(now, limit = 20).map { it.id })
+        // Bir saat sonra 4 de gelir: "şimdi" her sorguda yeniden verilir
+        assertEquals(listOf(2, 3, 1, 4), repo.getReviewBatch(now + 2 * hour, limit = 20).map { it.id })
     }
 
     @Test

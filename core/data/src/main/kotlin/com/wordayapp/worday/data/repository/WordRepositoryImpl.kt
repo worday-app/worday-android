@@ -7,7 +7,6 @@ import com.wordayapp.worday.domain.model.Word
 import com.wordayapp.worday.domain.model.WordLevel
 import com.wordayapp.worday.domain.model.WordType
 import com.wordayapp.worday.domain.repository.WordRepository
-import com.wordayapp.worday.domain.time.TimeProvider
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
@@ -15,13 +14,15 @@ import javax.inject.Inject
 
 class WordRepositoryImpl @Inject constructor(
     private val wordDao: WordDao,
-    private val timeProvider: TimeProvider,
 ) : WordRepository {
 
-    override fun getWordsDueForReview(): Flow<List<Word>> =
-        wordDao.getWordsDueForReview(timeProvider.nowMillis()).map { list ->
+    override fun getWordsDueForReview(now: Long): Flow<List<Word>> =
+        wordDao.getWordsDueForReview(now).map { list ->
             list.map { it.toDomain() }
         }
+
+    override suspend fun getReviewBatch(now: Long, limit: Int): List<Word> =
+        wordDao.getReviewBatch(now, limit).map { it.toDomain() }
 
     override suspend fun getOrCreateWordsForDay(day: LocalDate, level: WordLevel, count: Int): List<Word> =
         wordDao.getOrCreateWordsForDay(day.toEpochDay(), level.name, count).map { it.toDomain() }

@@ -40,7 +40,7 @@ class CompleteLessonIntegrationTest {
     fun setUp() {
         db = inMemoryDatabase()
         time = FakeTimeProvider()
-        wordRepo = WordRepositoryImpl(db.wordDao(), time)
+        wordRepo = WordRepositoryImpl(db.wordDao())
         progressRepo = UserProgressRepositoryImpl(db.userProgressDao(), db.dailySessionDao(), db.wordDao(), time)
         snapshotRepo = LessonSnapshotRepositoryImpl(db.lessonSessionDao())
         transaction = RoomTransactionRunner(db)

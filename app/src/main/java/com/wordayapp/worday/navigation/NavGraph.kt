@@ -21,6 +21,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.navArgument
 import com.wordayapp.worday.feature.learn.screen.HomeScreen
 import com.wordayapp.worday.feature.learn.screen.LearnScreen
 import com.wordayapp.worday.feature.onboarding.screen.GoalSelectionScreen
@@ -29,6 +30,7 @@ import com.wordayapp.worday.feature.onboarding.screen.LevelTestScreen
 import com.wordayapp.worday.feature.onboarding.screen.WelcomeScreen
 import com.wordayapp.worday.feature.onboarding.viewmodel.OnboardingViewModel
 import com.wordayapp.worday.feature.quiz.screen.LessonScreen
+import com.wordayapp.worday.feature.quiz.viewmodel.LessonMode
 import com.wordayapp.worday.feature.quiz.viewmodel.LessonViewModel
 import com.wordayapp.worday.feature.stats.screen.StatsScreen
 import com.wordayapp.worday.feature.wordbook.screen.WordbookScreen
@@ -172,7 +174,8 @@ fun WordayNavGraph(
             composable(Screen.Home.route) {
                 HomeScreen(
                     onNavigateToLearn = { navController.navigate(Screen.Learn.route) },
-                    onNavigateToQuiz = { navController.navigate(Screen.Quiz.route) }
+                    onNavigateToQuiz = { navController.navigate(Screen.Quiz.route) },
+                    onNavigateToReview = { navController.navigate(Screen.Review.route) }
                 )
             }
 
@@ -193,6 +196,18 @@ fun WordayNavGraph(
                             popUpTo(Screen.Home.route) { inclusive = true }
                         }
                     },
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(
+                route = Screen.Review.route,
+                // Varsayılan argüman ViewModel'in SavedStateHandle'ına düşer: ders ekranı tekrar modunda açılır
+                arguments = listOf(navArgument(LessonViewModel.MODE_ARG) { defaultValue = LessonMode.REVIEW.name }),
+            ) { backStackEntry ->
+                LessonScreen(
+                    viewModel = hiltViewModel<LessonViewModel>(backStackEntry),
+                    onNavigateHome = { navController.popBackStack(Screen.Home.route, inclusive = false) },
                     onNavigateBack = { navController.popBackStack() }
                 )
             }

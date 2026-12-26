@@ -42,6 +42,7 @@ import com.wordayapp.worday.feature.quiz.component.ChoiceExerciseContent
 import com.wordayapp.worday.feature.quiz.component.MatchExerciseContent
 import com.wordayapp.worday.feature.quiz.component.TypeExerciseContent
 import com.wordayapp.worday.feature.quiz.viewmodel.LessonContent
+import com.wordayapp.worday.feature.quiz.viewmodel.LessonMode
 import com.wordayapp.worday.feature.quiz.viewmodel.LessonPhase
 import com.wordayapp.worday.feature.quiz.viewmodel.LessonViewModel
 import com.wordayapp.worday.ui.component.LoadingIndicator
@@ -71,7 +72,7 @@ fun LessonScreen(
     val state by viewModel.state.collectAsState()
 
     if (state.isEmpty) {
-        Message(stringResource(R.string.lesson_empty), onNavigateBack)
+        Message(stringResource(if (state.mode == LessonMode.REVIEW) R.string.review_empty else R.string.lesson_empty), onNavigateBack)
         return
     }
     when (val content = state.content) {
@@ -102,7 +103,13 @@ private fun LessonPlaying(content: LessonContent, viewModel: LessonViewModel, on
     BackHandler { confirmExit = true }
     if (confirmExit) {
         ExitDialog(
-            isPractice = content.isPractice,
+            message = stringResource(
+                when {
+                    content.isReviewSession -> R.string.review_exit_message
+                    content.isPractice -> R.string.lesson_exit_message_practice
+                    else -> R.string.lesson_exit_message
+                }
+            ),
             onExit = { confirmExit = false; onNavigateBack() },
             onStay = { confirmExit = false },
         )
@@ -119,9 +126,12 @@ private fun LessonPlaying(content: LessonContent, viewModel: LessonViewModel, on
             IconButton(onClick = { confirmExit = true }) {
                 Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.lesson_exit))
             }
-            val header = stringResource(
-                R.string.lesson_header, session.stage.ordinal + 1, LessonStage.entries.size, stageName(session.stage),
-            )
+            // Tekrarda yalnızca 2 aşama var: sıra oturumdaki aşamalara göre (Aşama 1/2)
+            val header = if (content.isReviewSession) {
+                stringResource(R.string.lesson_header, session.stageIndex + 1, session.stageOrder.size, stageName(session.stage))
+            } else {
+                stringResource(R.string.lesson_header, session.stage.ordinal + 1, LessonStage.entries.size, stageName(session.stage))
+            }
             Text(
                 text = header,
                 style = MaterialTheme.typography.bodyMedium,
@@ -130,9 +140,9 @@ private fun LessonPlaying(content: LessonContent, viewModel: LessonViewModel, on
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).testTag(LessonTags.stage(session.stage, session.isReview)),
             )
-            if (content.isPractice) {
+            if (content.isPractice || content.isReviewSession) {
                 Text(
-                    text = stringResource(R.string.lesson_practice),
+                    text = stringResource(if (content.isReviewSession) R.string.review_label else R.string.lesson_practice),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(end = 8.dp),
@@ -184,12 +194,12 @@ private fun LessonPlaying(content: LessonContent, viewModel: LessonViewModel, on
 }
 
 @Composable
-private fun ExitDialog(isPractice: Boolean, onExit: () -> Unit, onStay: () -> Unit) {
+private fun ExitDialog(message: String, onExit: () -> Unit, onStay: () -> Unit) {
     AlertDialog(
         onDismissRequest = onStay,
         title = { Text(stringResource(R.string.lesson_exit_title)) },
         text = {
-            Text(stringResource(if (isPractice) R.string.lesson_exit_message_practice else R.string.lesson_exit_message))
+            Text(message)
         },
         confirmButton = {
             TextButton(onClick = onExit, modifier = Modifier.testTag(LessonTags.EXIT_CONFIRM)) {
