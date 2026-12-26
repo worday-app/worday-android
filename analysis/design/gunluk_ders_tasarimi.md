@@ -163,3 +163,14 @@ Toplam ≈ 21 SP; tek PR yerine 3 PR önerilir: (1+2), (3), (4+5).
 | Günlük hedef seçenekleri | **5 / 10 / 15** (20 kaldırılır; en uzun ders 75 adım). 20 seçmiş mevcut kullanıcı 15'e çekilir. |
 | Ders %60'ın altında kalınca | **Sadece zayıf aşamalar** (%60 altı) tekrar edilir; diğer aşamaların puanı korunur. |
 | Yazmada 1 harf hatası | **Evet, 5+ harfli kelimelerde** doğru sayılır; doğru yazım gösterilir. |
+
+## 12. Tekrar oturumu (US-07)
+
+**Kararlar (26.12.2026, kullanıcı):** Hatırla + Yaz · geçme sınırı yok, kelime bazında · günlük dersten bağımsız, her zaman açılır.
+
+- **Hangi kelimeler:** Tekrar zamanı gelmiş (`0 < nextReviewDate ≤ şimdi`) en fazla **20** kelime, en gecikmiş önce. Aynı İngilizce kelimenin farklı türdeki kayıtları (ör. `back` zarf ve isim, bkz. §9 ve US-41) aynı oturumda aynı soruyu iki kez sorardı. Bu yüzden her İngilizceden tek kayıt alınır; diğeri zamanı gelmiş kalır ve sonraki tekrarda gelir. Ana sayfa kartı da aynı kuralla sayar.
+- **Aşamalar:** Yalnızca **Hatırla** (TR→EN) ve **Yaz** (tanımdan kelime). Kelimeyi akıldan çıkarmak, tanımaktan zordur ve unutup unutmadığını en iyi gösterir. 20 kelimede ~40 adım. Aşama sonunda yanlışlar bir kez daha sorulur (puansız), günlük dersteki gibi.
+- **Puanlama:** Geçme sınırı yok. Her kelime kendi sonucuyla güncellenir: iki aşamada da doğruysa SM-2 notu **5** (aralık uzar). Bir yanlış bile varsa **2**: SM-2'de 3'ün altı tekrar sayısını sıfırlar, kelime yarın yeniden sorulur. Hiç cevaplanmamış kelime değişmez.
+- **Bağımsızlık:** Seri, günlük ders (`lastQuizCompletedDate`) ve istatistikler değişmez. Yarıda kalma kaydı tutulmaz: oturum kısa, çıkınca kelimeler tekrar listesinde kalır.
+- **Ekran:** Günlük dersle aynı ekran (`LessonViewModel`, `mode = REVIEW` navigasyon argümanı). Üst çubukta "Aşama 1/2" ve "Tekrar" etiketi var. Sonuçta "Zorlandığın N kelime yarın yeniden sorulacak" yazar ve tek buton olarak "Ana sayfaya dön" gösterilir.
+- **Ana sayfa:** "Tekrar Zamanı · N kelime" kartı, ilk 3 kelime ve "Tekrar et" butonu. Liste her 5 dakikada "şimdi"yi yeniden alır (`GetWordsDueForReviewUseCase`), böylece uygulama açıkken zamanı gelen kelimeler de düşer. Tekrar bitince liste hemen güncellenir.
