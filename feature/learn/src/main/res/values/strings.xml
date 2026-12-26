@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ana sayfa: tekrar kartı (US-07) -->
+    <string name="home_review_title">Tekrar Zamanı</string>
+    <plurals name="home_review_count">
+        <item quantity="one">%1$d kelime</item>
+        <item quantity="other">%1$d kelime</item>
+    </plurals>
+    <string name="home_review_note">Unutmadan önce bu kelimeleri hatırla. Serini etkilemez.</string>
+    <plurals name="home_review_more">
+        <item quantity="one">+%1$d kelime daha</item>
+        <item quantity="other">+%1$d kelime daha</item>
+    </plurals>
+    <string name="home_review_start">Tekrar et</string>
+</resources>

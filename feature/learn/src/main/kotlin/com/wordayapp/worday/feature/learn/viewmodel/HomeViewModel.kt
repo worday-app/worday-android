@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wordayapp.worday.common.ui.UiState
 import com.wordayapp.worday.domain.lesson.LessonSnapshot
+import com.wordayapp.worday.domain.lesson.TextRules
 import com.wordayapp.worday.domain.model.UserProgress
 import com.wordayapp.worday.domain.model.Word
 import com.wordayapp.worday.domain.repository.LessonSnapshotRepository
@@ -25,7 +26,10 @@ data class HomeState(
     val progressState: UiState<UserProgress> = UiState.Loading,
     val todayWords: List<Word> = emptyList(),
     val tomorrowWords: List<Word> = emptyList(),
+    /** Tekrar kartında gösterilen ilk birkaç kelime. */
     val reviewWords: List<Word> = emptyList(),
+    /** Tekrar zamanı gelmiş toplam kelime sayısı (US-07). */
+    val reviewCount: Int = 0,
     val currentCardIndex: Int = 0,
     val isWordsLoading: Boolean = true,
     val dailyGoal: Int = 10,
@@ -93,10 +97,12 @@ class HomeViewModel @Inject constructor(
         }
         viewModelScope.launch {
             getWordsDueForReview()
-                .map { it.take(MAX_REVIEW_PREVIEW) }
+                // Tekrar oturumuyla aynı sayım: aynı İngilizce kelimenin farklı kayıtları bir kelime sayılır
+                .map { all -> all.distinctBy { TextRules.key(it.english) } }
+                .map { words -> words.take(MAX_REVIEW_PREVIEW) to words.size }
                 .distinctUntilChanged()
-                .catch { emit(emptyList()) }
-                .collect { words -> _state.update { it.copy(reviewWords = words) } }
+                .catch { emit(emptyList<Word>() to 0) }
+                .collect { (preview, count) -> _state.update { it.copy(reviewWords = preview, reviewCount = count) } }
         }
     }
 
@@ -147,6 +153,6 @@ class HomeViewModel @Inject constructor(
     }
 
     private companion object {
-        const val MAX_REVIEW_PREVIEW = 5
+        const val MAX_REVIEW_PREVIEW = 3
     }
 }

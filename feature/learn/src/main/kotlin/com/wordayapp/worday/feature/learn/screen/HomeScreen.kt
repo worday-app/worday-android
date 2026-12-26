@@ -27,6 +27,12 @@ import com.wordayapp.worday.feature.learn.component.SaveWordButton
 import com.wordayapp.worday.feature.learn.component.StreakBadge
 import com.wordayapp.worday.feature.learn.component.WordRowItem
 import com.wordayapp.worday.feature.learn.viewmodel.HomeViewModel
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.Surface
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.wordayapp.worday.feature.learn.R
 import com.wordayapp.worday.ui.component.WordayButton
 import com.wordayapp.worday.ui.component.WordayOutlinedButton
 import kotlinx.coroutines.launch
@@ -37,6 +43,7 @@ import kotlin.math.roundToInt
 fun HomeScreen(
     onNavigateToLearn: () -> Unit,
     onNavigateToQuiz: () -> Unit,
+    onNavigateToReview: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsState()
@@ -240,18 +247,13 @@ fun HomeScreen(
             }
         }
 
-        // Due for review
-        if (state.reviewWords.isNotEmpty()) {
-            Text(
-                text = "Tekrar Zamanı",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground
+        // Tekrar zamanı gelmiş kelimeler (US-07): günlük dersten bağımsız, her zaman açılabilir
+        if (state.reviewCount > 0) {
+            ReviewCard(
+                count = state.reviewCount,
+                preview = state.reviewWords,
+                onStart = onNavigateToReview,
             )
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                state.reviewWords.forEach { word ->
-                    WordRowItem(word = word)
-                }
-            }
         }
 
         // Stat grid
@@ -439,6 +441,58 @@ private fun StatCard(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
+            )
+        }
+    }
+}
+
+/** Test etiketleri. */
+object HomeTags {
+    const val REVIEW_CARD = "home_review_card"
+    const val REVIEW_START = "home_review_start"
+}
+
+@Composable
+private fun ReviewCard(count: Int, preview: List<Word>, onStart: () -> Unit) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(HomeTags.REVIEW_CARD),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = stringResource(R.string.home_review_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = pluralStringResource(R.plurals.home_review_count, count, count),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            Text(
+                text = stringResource(R.string.home_review_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+            )
+            preview.forEach { word -> WordRowItem(word = word) }
+            if (count > preview.size) {
+                Text(
+                    text = pluralStringResource(R.plurals.home_review_more, count - preview.size, count - preview.size),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+                )
+            }
+            WordayButton(
+                text = stringResource(R.string.home_review_start),
+                onClick = onStart,
+                modifier = Modifier.testTag(HomeTags.REVIEW_START),
             )
         }
     }

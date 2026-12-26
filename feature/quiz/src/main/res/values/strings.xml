@@ -46,6 +46,16 @@
 
     <!-- Boş / hata -->
     <string name="lesson_empty">Bugün için ders kelimesi yok.</string>
+
+    <!-- Tekrar oturumu (US-07) -->
+    <string name="review_label">Tekrar</string>
+    <string name="review_empty">Şu an tekrar zamanı gelmiş kelime yok.</string>
+    <string name="review_exit_message">Bu tekrar kaydedilmez. Kelimeler tekrar listesinde kalır.</string>
+    <string name="review_result_all_good">Tekrar bitti. Hepsini hatırladın, kelimeler daha sonra sorulacak.</string>
+    <plurals name="review_result_again">
+        <item quantity="one">Tekrar bitti. Zorlandığın %1$d kelime yarın yeniden sorulacak.</item>
+        <item quantity="other">Tekrar bitti. Zorlandığın %1$d kelime yarın yeniden sorulacak.</item>
+    </plurals>
     <string name="lesson_load_error">Ders yüklenemedi.</string>
     <string name="lesson_back">Geri dön</string>
 

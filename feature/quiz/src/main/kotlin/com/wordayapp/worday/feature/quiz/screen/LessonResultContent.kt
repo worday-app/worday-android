@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -54,11 +55,13 @@ fun LessonResultContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        ScoreCard(result)
+        ScoreCard(result, isReview = content.isReviewSession)
 
         Text(
             text = when {
                 content.saveFailed -> stringResource(R.string.lesson_result_save_failed)
+                content.isReviewSession && content.reviewAgainCount == 0 -> stringResource(R.string.review_result_all_good)
+                content.isReviewSession -> pluralStringResource(R.plurals.review_result_again, content.reviewAgainCount, content.reviewAgainCount)
                 content.isPractice -> stringResource(R.string.lesson_result_practice)
                 result.passed -> stringResource(R.string.lesson_result_passed)
                 else -> stringResource(R.string.lesson_result_failed, (QuizRules.PASS_THRESHOLD * 100).roundToInt())
@@ -101,6 +104,7 @@ fun LessonResultContent(
 
         Spacer(modifier = Modifier.height(8.dp))
         when {
+            content.isReviewSession -> WordayButton(text = stringResource(R.string.lesson_result_home), onClick = onNavigateHome)
             content.isPractice -> {
                 WordayButton(text = stringResource(R.string.lesson_result_restart_practice), onClick = onRestartPractice)
                 WordayOutlinedButton(text = stringResource(R.string.lesson_result_home), onClick = onNavigateHome)
@@ -115,7 +119,7 @@ fun LessonResultContent(
 }
 
 @Composable
-private fun ScoreCard(result: LessonResult) {
+private fun ScoreCard(result: LessonResult, isReview: Boolean) {
     val percent = if (result.total == 0) 0 else result.correct * 100 / result.total
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -128,7 +132,8 @@ private fun ScoreCard(result: LessonResult) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(text = if (result.passed) "🎉" else "💪", style = MaterialTheme.typography.displayMedium)
+            // Tekrarda geçme/kalma yok: sonuç her zaman "bitti" olarak gösterilir
+            Text(text = if (isReview) "🔁" else if (result.passed) "🎉" else "💪", style = MaterialTheme.typography.displayMedium)
             Text(
                 text = stringResource(R.string.lesson_result_percent, percent),
                 style = MaterialTheme.typography.headlineMedium,
