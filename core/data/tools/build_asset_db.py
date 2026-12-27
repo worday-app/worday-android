@@ -8,11 +8,16 @@ aksi halde uygulama ilk açılışta çöker. Bu betik şemayı elle yazmak yeri
 schemas/<db>/<sürüm>.json içindeki createSql ifadelerini kullanır.
 
 Kullanım (proje kökünden):
-    ./gradlew :core:data:kspDebugKotlin        # şema JSON'unu güncelle
-    python3 core/data/tools/build_asset_db.py   # asset'i yeniden üret
+    ./gradlew :core:data:kspDebugKotlin         # şema JSON'unu güncelle (şema değiştiyse)
+    python3 core/data/tools/build_asset_db.py    # asset'i yeniden üret
+    python3 core/data/tools/check_content.py     # içerik kurallarını ve asset ↔ TSV uyumunu kontrol et
 
-Kaynak: mevcut asset'teki `words` tablosunun içerik sütunları. Sadece katalog
-taşınır; kullanıcı tabloları (word_progress, user_progress, daily_sessions) boş kalır.
+Kaynak: `core/data/content/words.tsv` (katalogun tek doğru kaynağı; düzeltmeler burada yapılır,
+PR'da satır satır görünür). Sadece katalog taşınır; kullanıcı tabloları boş kalır.
+Kelime id'leri asla değişmez ve silinmez: kullanıcı ilerlemesi (`word_progress`) id ile bağlıdır.
+
+Katalog değiştiyse mevcut kurulumlara ulaşması için şema sürümü artırılır ve
+`CatalogRefreshMigration` eklenir (bkz. ADR-004 "İçerik güncelleme yolu").
 """
 import json
 import os
@@ -21,11 +26,11 @@ import sqlite3
 import sys
 import tempfile
 
+from content_tsv import COLUMNS as CONTENT_COLUMNS, read_rows
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # core/data
 SCHEMA_DIR = os.path.join(ROOT, "schemas", "com.wordayapp.worday.data.local.database.WordayDatabase")
 ASSET = os.path.join(ROOT, "src", "main", "assets", "worday.db")
-CONTENT_COLUMNS = ["id", "english", "turkish", "definition", "ipa",
-                   "exampleSentence1", "exampleSentence2", "level", "type"]
 
 
 def latest_schema():
@@ -38,12 +43,10 @@ def main():
     schema = latest_schema()
     version = schema["version"]
 
-    src = sqlite3.connect(f"file:{ASSET}?mode=ro", uri=True)
     cols = ", ".join(CONTENT_COLUMNS)
-    rows = src.execute(f"SELECT {cols} FROM words ORDER BY id").fetchall()
-    src.close()
+    rows = read_rows()
     if not rows:
-        sys.exit("Kaynak asset'te kelime yok; durduruldu.")
+        sys.exit("words.tsv boş; durduruldu.")
 
     fd, tmp = tempfile.mkstemp(suffix=".db")
     os.close(fd)
