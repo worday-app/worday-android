@@ -1,0 +1,1 @@
+# Farklı türdeki kayıtları gerçekten aynı Türkçeyle karşılanan İngilizce kelimeler (ör. left: sıfat/zarf/isim → "sol"), her satırda bir kelime.
