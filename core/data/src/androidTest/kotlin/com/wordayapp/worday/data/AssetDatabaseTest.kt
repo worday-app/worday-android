@@ -5,7 +5,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.wordayapp.worday.data.local.database.WordayDatabase
-import com.wordayapp.worday.data.local.database.migration.ALL_MIGRATIONS
+import com.wordayapp.worday.data.local.database.migration.allMigrations
 import com.wordayapp.worday.data.repository.WordRepositoryImpl
 import com.wordayapp.worday.domain.lesson.ChoiceExercise
 import com.wordayapp.worday.domain.lesson.ChoicePrompt
@@ -43,7 +43,7 @@ class AssetDatabaseTest {
         context.deleteDatabase(TEST_DB)
         db = Room.databaseBuilder(context, WordayDatabase::class.java, TEST_DB)
             .createFromAsset("worday.db") // uygulamadaki DatabaseModule ile aynı ayarlar
-            .addMigrations(*ALL_MIGRATIONS)
+            .addMigrations(*allMigrations(context))
             .build()
     }
 
