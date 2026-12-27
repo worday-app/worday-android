@@ -121,7 +121,7 @@
 ## E2 — Gerçek Aralıklı Tekrar
 
 ### US-07 · Tekrar oturumu (Review Session)
-**Durum:** 🔄 Geliştirmede (26.12.2026)  
+**Durum:** ✅ Tamamlandı (26.12.2026, #28)  
 **Öncelik:** M · **SP:** 8 · **Modül:** `:feature:quiz`, `:feature:learn`, `:core:domain` · **Tasarım:** `analysis/design/gunluk_ders_tasarimi.md` §12
 
 > **Bir** kullanıcı olarak, **tekrar zamanı gelmiş kelimelerin bana sorulmasını istiyorum**, **böylece** öğrendiklerimi unutmayayım.
@@ -403,7 +403,8 @@
 ## E8 — İçerik Kalitesi
 
 ### US-41 · Türkçe karşılıkların anlama göre düzeltilmesi
-**Öncelik:** M · **SP:** 5 · **Modül:** `assets/worday.db`, `core/data/tools`
+**Durum:** 🔄 Geliştirmede (27.12.2026) — A1–A2 tamamlandı (PR 1), B1–C1 PR 2'de  
+**Öncelik:** M · **SP:** 5 · **Modül:** `core/data/content`, `core/data/tools`, `:core:data`
 
 > **Bir** kullanıcı olarak, **kelimenin o kullanımdaki doğru Türkçe karşılığını öğrenmek istiyorum**, **böylece** yanlış anlam ezberlemeyeyim.
 
@@ -411,11 +412,15 @@
 - `light` sıfat → "ışık" (doğrusu: hafif / açık), `break` isim → "kırmak" (doğrusu: mola / ara), `advance` sıfat/isim/fiil → hep "ilerlemek".
 - Bazı karşılıklar büyük harfle başlıyor (`present` → "Sunmak").
 
+**Tespit (27.12.2026, inceleme sırasında):** Sorun sadece tekrar eden kelimelerde değil; tek kayıtlı kelimelerde de yanlış karşılıklar var (`horse` → "atış", `keep` → "kale", `watch` fiil → "kol saati", `serve` → "sert"). Tanımlar da sık sık başka bir anlamı anlatıyor (`fine` isim: tanım "Fransız brendisi", örnek "parking fine"); örnek cümleler ise öğrenilen (CEFR) anlamı gösteriyor.
+
+**Ürün kararları (kullanıcı, 27.12.2026):** Tüm kayıtlar seviye seviye gözden geçirilir (PR 1: araçlar + A1–A2, PR 2: B1–C1) · anlamı örnek cümle belirler; Türkçe ona göre verilir, çelişen tanım da yeniden yazılır · düzeltmeler mevcut kurulumlara şema v5 migration'ı ile ulaşır, `word_progress` korunur.
+
 **Kabul Kriterleri**
-- [ ] Aynı İngilizce kelimenin her kaydı için türe ve tanıma uygun Türkçe karşılık (önce A1–A2, sonra B1–C1).
-- [ ] Türkçe karşılıklar küçük harfle başlar (özel isimler hariç).
-- [ ] Düzeltilmiş içerik `build_asset_db.py` ile asset'e taşınır; kullanıcı ilerlemesi (`word_progress`) etkilenmez (içerik güncelleme yolu: ADR-004 madde 2).
-- [ ] Doğrulama betiği: aynı İngilizce + farklı tür + aynı Türkçe kayıtları listeler (regresyon kontrolü).
+- [ ] Her kayıt için türe ve örnek cümledeki anlama uygun Türkçe karşılık ve tanım — A1–A2 ✅ (1011 kayıt düzeltildi: 824 Türkçe, 466 tanım), B1–C1 bekliyor.
+- [x] Türkçe karşılıklar küçük harfle başlar (özel isimler `content/proper_turkish.txt`).
+- [x] Katalog metin dosyasında (`core/data/content/words.tsv`); asset `build_asset_db.py` ile ondan üretilir. Mevcut kurulumlara `CatalogRefreshMigration` (v4 → v5) ile ulaşır; `word_progress`, günün listesi ve yarım ders etkilenmez (ADR-004 "İçerik güncelleme yolu").
+- [x] Doğrulama betiği `check_content.py` (CI'da): asset ↔ TSV uyumu, büyük harf, boş alan ve aynı İngilizce + farklı tür + aynı Türkçe kayıtlar. Gözden geçirilmiş seviyelerde hata, diğerlerinde sayı verir; gerçekten aynı olanlar `content/same_turkish_ok.txt`.
 
 **Not:** Ders motoru (US-20) bu düzeltmeden bağımsız çalışır; o güne kadar günün listesinde her İngilizce kelimeden tek kayıt seçilir ve aynı Türkçeyi taşıyan kelimeler aynı soruda çeldirici olmaz. Seviye testi (US-42) de aynı kurallarla çeldirici seçer.
 
