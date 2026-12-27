@@ -25,7 +25,7 @@ from content_tsv import COLUMNS, ROOT, read_rows
 ASSET = os.path.join(ROOT, "src", "main", "assets", "worday.db")
 CONTENT = os.path.join(ROOT, "content")
 # Türkçe karşılıkları tek tek gözden geçirilmiş seviyeler. Bir seviye bitince buraya eklenir.
-REVIEWED_LEVELS = {"A1"}
+REVIEWED_LEVELS = {"A1", "A2"}
 
 COL = {name: i for i, name in enumerate(COLUMNS)}
 
