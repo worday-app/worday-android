@@ -403,7 +403,7 @@
 ## E8 — İçerik Kalitesi
 
 ### US-41 · Türkçe karşılıkların anlama göre düzeltilmesi
-**Durum:** 🔄 Geliştirmede (27.12.2026) — A1–A2 tamamlandı (PR 1), B1–C1 PR 2'de  
+**Durum:** ✅ Tamamlandı (27.12.2026, #29 A1–A2, #30 B1–C1)  
 **Öncelik:** M · **SP:** 5 · **Modül:** `core/data/content`, `core/data/tools`, `:core:data`
 
 > **Bir** kullanıcı olarak, **kelimenin o kullanımdaki doğru Türkçe karşılığını öğrenmek istiyorum**, **böylece** yanlış anlam ezberlemeyeyim.
@@ -414,13 +414,13 @@
 
 **Tespit (27.12.2026, inceleme sırasında):** Sorun sadece tekrar eden kelimelerde değil; tek kayıtlı kelimelerde de yanlış karşılıklar var (`horse` → "atış", `keep` → "kale", `watch` fiil → "kol saati", `serve` → "sert"). Tanımlar da sık sık başka bir anlamı anlatıyor (`fine` isim: tanım "Fransız brendisi", örnek "parking fine"); örnek cümleler ise öğrenilen (CEFR) anlamı gösteriyor.
 
-**Ürün kararları (kullanıcı, 27.12.2026):** Tüm kayıtlar seviye seviye gözden geçirilir (PR 1: araçlar + A1–A2, PR 2: B1–C1) · anlamı örnek cümle belirler; Türkçe ona göre verilir, çelişen tanım da yeniden yazılır · düzeltmeler mevcut kurulumlara şema v5 migration'ı ile ulaşır, `word_progress` korunur.
+**Ürün kararları (kullanıcı, 27.12.2026):** Tüm kayıtlar seviye seviye gözden geçirilir (PR 1: araçlar + A1–A2, PR 2: B1–C1) · anlamı örnek cümle belirler; Türkçe ona göre verilir, çelişen tanım da yeniden yazılır · düzeltmeler mevcut kurulumlara şema migration'ı ile ulaşır (A1–A2 v5, B1–C1 v6), `word_progress` korunur.
 
 **Kabul Kriterleri**
-- [ ] Her kayıt için türe ve örnek cümledeki anlama uygun Türkçe karşılık ve tanım — A1–A2 ✅ (1011 kayıt düzeltildi: 824 Türkçe, 466 tanım), B1–C1 bekliyor.
+- [x] Her kayıt için türe ve örnek cümledeki anlama uygun Türkçe karşılık ve tanım — A1–A2: 1011 kayıt (824 Türkçe, 466 tanım); B1–C1: 1474 kayıt (1266 Türkçe, 622 tanım, kelimeyle ilgisiz 3 örnek cümle).
 - [x] Türkçe karşılıklar küçük harfle başlar (özel isimler `content/proper_turkish.txt`).
-- [x] Katalog metin dosyasında (`core/data/content/words.tsv`); asset `build_asset_db.py` ile ondan üretilir. Mevcut kurulumlara `CatalogRefreshMigration` (v4 → v5) ile ulaşır; `word_progress`, günün listesi ve yarım ders etkilenmez (ADR-004 "İçerik güncelleme yolu").
-- [x] Doğrulama betiği `check_content.py` (CI'da): asset ↔ TSV uyumu, büyük harf, boş alan ve aynı İngilizce + farklı tür + aynı Türkçe kayıtlar. Gözden geçirilmiş seviyelerde hata, diğerlerinde sayı verir; gerçekten aynı olanlar `content/same_turkish_ok.txt`.
+- [x] Katalog metin dosyasında (`core/data/content/words.tsv`); asset `build_asset_db.py` ile ondan üretilir. Mevcut kurulumlara `CatalogRefreshMigration` (v4 → v5, v5 → v6) ile ulaşır; `word_progress`, günün listesi ve yarım ders etkilenmez (ADR-004 "İçerik güncelleme yolu").
+- [x] Doğrulama betiği `check_content.py` (CI'da): asset ↔ TSV uyumu, büyük harf, boş alan ve aynı İngilizce + farklı tür + aynı Türkçe kayıtlar. Artık tüm seviyelerde hata verir; gerçekten aynı olanlar `content/same_turkish_ok.txt`.
 
 **Not:** Ders motoru (US-20) bu düzeltmeden bağımsız çalışır; o güne kadar günün listesinde her İngilizce kelimeden tek kayıt seçilir ve aynı Türkçeyi taşıyan kelimeler aynı soruda çeldirici olmaz. Seviye testi (US-42) de aynı kurallarla çeldirici seçer.
 
