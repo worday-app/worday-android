@@ -62,15 +62,15 @@ Uygulama 5.604 kelimelik (Oxford 5000 tabanlı) bir içerikle gelir ve tamamen �
 
 **Açık kalan (madde 2):** ~~Yeni bir kelime kataloğu dağıtma yolu henüz yok.~~ → Aşağıda, US-41 ile uygulandı.
 
-## İçerik güncelleme yolu (27.12.2026, US-41, şema v5)
+## İçerik güncelleme yolu (27.12.2026, US-41, şema v5 ve v6)
 Önerilen revizyonun 2. maddesi uygulandı:
 
 | Konu | Uygulama |
 |---|---|
 | Kaynak | Katalog `core/data/content/words.tsv` (metin, PR'da satır satır incelenir). `build_asset_db.py` asset'i bundan üretir (bayt bayt tekrarlanabilir). |
-| Mevcut kurulumlar | Room asset'i sadece ilk kurulumda kopyalar. `CatalogRefreshMigration(context, eski, yeni)` asset'in geçici kopyasını açar ve her kelimeyi `INSERT OR REPLACE` ile `words`'e yazar. Şema değişmese de içerik güncellemesi için sürüm artırılır (v4 → v5 yalnızca içerik). |
+| Mevcut kurulumlar | Room asset'i sadece ilk kurulumda kopyalar. `CatalogRefreshMigration(context, eski, yeni)` asset'in geçici kopyasını açar ve her kelimeyi `INSERT OR REPLACE` ile `words`'e yazar. Şema değişmese de içerik güncellemesi için sürüm artırılır (v4 → v5 A1–A2, v5 → v6 B1–C1; ikisi de yalnızca içerik). |
 | Korunan veri | `word_progress`, `daily_words`, `lesson_session`, `user_progress` dokunulmaz. Kelime id'leri sabittir; asset'te olmayan eski kelimeler silinmez (günün listesi veya yarım ders onlara bakıyor olabilir). |
-| Doğrulama | `check_content.py` (CI): asset ↔ TSV birebir aynı, içerik kuralları (US-41). `MigrationTest`: v4 → v5'te içerik asset'ten gelir, ilerleme ve günün listesi korunur. |
+| Doğrulama | `check_content.py` (CI): asset ↔ TSV birebir aynı, içerik kuralları (US-41). `MigrationTest`: v4 → v5 ve v5 → v6'da içerik asset'ten gelir, ilerleme ve günün listesi korunur. |
 
 **Neden `ATTACH` değil:** Room migration'ları bir transaction içinde çalıştırır; SQLite transaction içinde `ATTACH` kabul etmez. Asset'i ayrı bir salt okunur bağlantıyla okumak aynı sonucu verir.
 

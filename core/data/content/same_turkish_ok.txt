@@ -1,15 +1,19 @@
 # Farklı türdeki kayıtları gerçekten aynı Türkçeyle karşılanan İngilizce kelimeler (ör. left: sıfat/zarf/isim → "sol"), her satırda bir kelime.
 adult
+amateur
 average
 better
 black
 blue
 brown
+civilian
 dark
+dozen
 early
 east
 expert
 family
+feminist
 few
 front
 future
@@ -19,8 +23,12 @@ grey
 human
 late
 left
+liquid
+luxury
+mainstream
 male
 middle
+militant
 north
 online
 past
@@ -30,6 +38,7 @@ plastic
 professional
 purple
 red
+rival
 silver
 south
 today
@@ -38,6 +47,7 @@ tonight
 twin
 west
 white
+worldwide
 wrong
 yellow
 yesterday

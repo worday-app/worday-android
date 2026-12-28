@@ -196,12 +196,17 @@ class MigrationTest {
     }
 
     /**
-     * US-41: v5 bir katalog güncellemesi. Eski içerik asset'teki içerikle değişir; kullanıcının ilerlemesi,
-     * günün listesi ve asset'te olmayan eski kelimeler olduğu gibi kalır.
+     * US-41: v5 (A1–A2) ve v6 (B1–C1) katalog güncellemeleri. Eski içerik asset'teki içerikle değişir;
+     * kullanıcının ilerlemesi, günün listesi ve asset'te olmayan eski kelimeler olduğu gibi kalır.
      */
     @Test
-    fun v4tenV5eKatalogAssettenYenilenirIlerlemeKorunur() {
-        helper.createDatabase(TEST_DB, 4).apply {
+    fun v4tenV5eKatalogAssettenYenilenirIlerlemeKorunur() = assertCatalogRefresh(4, 5)
+
+    @Test
+    fun v5tenV6yaKatalogAssettenYenilenirIlerlemeKorunur() = assertCatalogRefresh(5, 6)
+
+    private fun assertCatalogRefresh(from: Int, to: Int) {
+        helper.createDatabase(TEST_DB, from).apply {
             insertWord(id = 1, english = "abandon", turkish = "ESKİ KARŞILIK")
             insertWord(id = OLD_ONLY_ID, english = "oldword", turkish = "eski")
             execSQL("INSERT INTO word_progress (wordId, easeFactor, intervalDays, repetitionCount, isLearned, isSaved, nextReviewDate) VALUES (1, 2.3, 6, 2, 0, 1, 500)")
@@ -210,7 +215,7 @@ class MigrationTest {
             close()
         }
 
-        val db = helper.runMigrationsAndValidate(TEST_DB, 5, true, CatalogRefreshMigration(context, 4, 5))
+        val db = helper.runMigrationsAndValidate(TEST_DB, to, true, CatalogRefreshMigration(context, from, to))
 
         val words = db.query("SELECT ${CONTENT_COLUMNS.joinToString()} FROM words").use { c ->
             buildMap { while (c.moveToNext()) put(c.getInt(0), (1 until c.columnCount).map(c::getString)) }
