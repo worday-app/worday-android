@@ -39,6 +39,6 @@ abstract class WordayDatabase : RoomDatabase() {
          * Şema değişirse: VERSION'ı artır, `migration/` altına Migration yaz, `allMigrations`'a ekle,
          * `assets/worday.db`'yi yeni şemayla yeniden üret (bkz. `core/data/tools/build_asset_db.py`).
          */
-        const val VERSION = 5
+        const val VERSION = 6
     }
 }
