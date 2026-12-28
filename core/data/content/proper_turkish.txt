@@ -1,0 +1,6 @@
+# Büyük harfle başlaması doğru olan Türkçe karşılıklar (özel isimler), her satırda bir karşılık.
+AIDS
+CD
+DVD
+TV
+Tanrı

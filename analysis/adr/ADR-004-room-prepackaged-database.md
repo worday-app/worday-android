@@ -60,7 +60,21 @@ Uygulama 5.604 kelimelik (Oxford 5000 tabanlı) bir içerikle gelir ve tamamen �
 - Yazımlar `INSERT OR IGNORE` + `UPDATE` ile yapılıyor; minSdk 26'daki SQLite (3.18) `ON CONFLICT DO UPDATE` desteklemiyor.
 - SM-2 yazımı `isSaved`'e dokunmaz (quiz sırasında yapılan kaydetme ezilmesin).
 
-**Açık kalan (madde 2):** Yeni bir kelime kataloğu dağıtma yolu henüz yok. Katalog değiştiğinde bir migration `words` tablosunu yeni içerikle yeniden doldurmalı; `word_progress` dokunulmadan kalır. Silinen kelimelerin ilerleme satırları JOIN'de görünmez (yetim kalır, zararsız).
+**Açık kalan (madde 2):** ~~Yeni bir kelime kataloğu dağıtma yolu henüz yok.~~ → Aşağıda, US-41 ile uygulandı.
+
+## İçerik güncelleme yolu (27.12.2026, US-41, şema v5)
+Önerilen revizyonun 2. maddesi uygulandı:
+
+| Konu | Uygulama |
+|---|---|
+| Kaynak | Katalog `core/data/content/words.tsv` (metin, PR'da satır satır incelenir). `build_asset_db.py` asset'i bundan üretir (bayt bayt tekrarlanabilir). |
+| Mevcut kurulumlar | Room asset'i sadece ilk kurulumda kopyalar. `CatalogRefreshMigration(context, eski, yeni)` asset'in geçici kopyasını açar ve her kelimeyi `INSERT OR REPLACE` ile `words`'e yazar. Şema değişmese de içerik güncellemesi için sürüm artırılır (v4 → v5 yalnızca içerik). |
+| Korunan veri | `word_progress`, `daily_words`, `lesson_session`, `user_progress` dokunulmaz. Kelime id'leri sabittir; asset'te olmayan eski kelimeler silinmez (günün listesi veya yarım ders onlara bakıyor olabilir). |
+| Doğrulama | `check_content.py` (CI): asset ↔ TSV birebir aynı, içerik kuralları (US-41). `MigrationTest`: v4 → v5'te içerik asset'ten gelir, ilerleme ve günün listesi korunur. |
+
+**Neden `ATTACH` değil:** Room migration'ları bir transaction içinde çalıştırır; SQLite transaction içinde `ATTACH` kabul etmez. Asset'i ayrı bir salt okunur bağlantıyla okumak aynı sonucu verir.
+
+**Bir sonraki içerik güncellemesi:** `words.tsv`'yi düzelt → `WordayDatabase.VERSION`'ı artır → `allMigrations`'a `CatalogRefreshMigration(context, N, N+1)` ekle → `kspDebugKotlin` + `build_asset_db.py` → `check_content.py`.
 
 ## Gelecekteki Avantajlar
 - Revizyon sonrası içerik (yeni kelimeler, ses dosyası yolları, C2 seviyesi) uygulama güncellemesiyle **ilerleme kaybı olmadan** dağıtılabilir.

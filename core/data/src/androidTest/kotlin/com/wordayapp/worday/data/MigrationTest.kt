@@ -1,6 +1,7 @@
 package com.wordayapp.worday.data
 
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
 import androidx.sqlite.db.SupportSQLiteDatabase
@@ -10,10 +11,11 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.wordayapp.worday.data.local.database.WordayDatabase
-import com.wordayapp.worday.data.local.database.migration.ALL_MIGRATIONS
+import com.wordayapp.worday.data.local.database.migration.CatalogRefreshMigration
 import com.wordayapp.worday.data.local.database.migration.MIGRATION_1_2
 import com.wordayapp.worday.data.local.database.migration.MIGRATION_2_3
 import com.wordayapp.worday.data.local.database.migration.MIGRATION_3_4
+import com.wordayapp.worday.data.local.database.migration.allMigrations
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -23,10 +25,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 
 /**
  * US-10: Uygulama güncellendiğinde kullanıcının ilerlemesi kaybolmamalı.
  * v1 veritabanı (ilerleme `words` içinde) kurulur, v2'ye taşınır ve veri tek tek kontrol edilir.
+ * Room ile açılan testler v5'e kadar tüm yolu çalıştırır; v5'te katalog asset'ten yenilenir (US-41).
  */
 @RunWith(AndroidJUnit4::class)
 class MigrationTest {
@@ -105,11 +109,10 @@ class MigrationTest {
         assertEquals(listOf(1), dao.getWordsDueForReview(now = 10L).first().map { it.id })
         assertEquals(listOf(2), dao.getSavedWords().first().map { it.id })
         assertEquals(1, dao.getLearnedWordCount().first())
-        assertEquals(
-            "Çalışılmamış kelimeler (kaydedilmiş olsa bile) yeni kelime havuzunda kalır",
-            setOf(2, 4),
-            dao.getOrCreateWordsForDay(day = 1, level = "A1", count = 10).map { it.id }.toSet(),
-        )
+        // v5'te katalog asset'ten yenilenir: id 2 ve 3 asset'te A2 kelimeleri. Havuzun tamamı istenir.
+        val a2Pool = dao.getOrCreateWordsForDay(day = 1, level = "A2", count = 10_000).map { it.id }
+        assertTrue("Kaydedilmiş ama çalışılmamış kelime yeni kelime havuzunda kalır", 2 in a2Pool)
+        assertFalse("Öğrenilmiş kelime yeni kelime havuzuna girmez", 3 in a2Pool)
         val untouched = dao.getWordById(4)!!
         assertEquals(2.5f, untouched.easeFactor)
         assertEquals(1, untouched.intervalDays)
@@ -142,11 +145,12 @@ class MigrationTest {
 
         val room = openWithRoom() // şema uyuşmazsa burada IllegalStateException fırlar
         val word = room.wordDao().getWordById(7)!!
-        assertEquals("apple", word.word.english)
+        val catalog = assetCatalog()
+        assertEquals("İçerik v5'te asset'ten gelir", catalog.getValue(7)[0], word.word.english)
         assertEquals(3, word.repetitionCount)
         assertEquals(99L, word.nextReviewDate)
         assertEquals(12, room.userProgressDao().getProgress()!!.currentStreak)
-        assertEquals(2, room.wordDao().getTotalWordCount())
+        assertEquals(catalog.size, room.wordDao().getTotalWordCount())
         room.close()
     }
 
@@ -191,9 +195,69 @@ class MigrationTest {
         db.close()
     }
 
+    /**
+     * US-41: v5 bir katalog güncellemesi. Eski içerik asset'teki içerikle değişir; kullanıcının ilerlemesi,
+     * günün listesi ve asset'te olmayan eski kelimeler olduğu gibi kalır.
+     */
+    @Test
+    fun v4tenV5eKatalogAssettenYenilenirIlerlemeKorunur() {
+        helper.createDatabase(TEST_DB, 4).apply {
+            insertWord(id = 1, english = "abandon", turkish = "ESKİ KARŞILIK")
+            insertWord(id = OLD_ONLY_ID, english = "oldword", turkish = "eski")
+            execSQL("INSERT INTO word_progress (wordId, easeFactor, intervalDays, repetitionCount, isLearned, isSaved, nextReviewDate) VALUES (1, 2.3, 6, 2, 0, 1, 500)")
+            execSQL("INSERT INTO daily_words (day, wordId) VALUES (20000, 1)")
+            execSQL("INSERT INTO user_progress (userId, level, dailyGoal, currentStreak, longestStreak, lastStudyDate, totalWordsLearned, totalCorrectAnswers, totalAnswers, wordOffset, todayOffset, todaySeenCount, lastQuizCompletedDate, lastDayStartDate) VALUES (1, 'B1', 10, 4, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0)")
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 5, true, CatalogRefreshMigration(context, 4, 5))
+
+        val words = db.query("SELECT ${CONTENT_COLUMNS.joinToString()} FROM words").use { c ->
+            buildMap { while (c.moveToNext()) put(c.getInt(0), (1 until c.columnCount).map(c::getString)) }
+        }
+        val catalog = assetCatalog()
+        assertEquals("Asset'teki her kelime asset içeriğiyle", catalog, words - OLD_ONLY_ID)
+        assertTrue("Asset'te olmayan eski kelime silinmez", OLD_ONLY_ID in words)
+
+        db.query("SELECT easeFactor, intervalDays, repetitionCount, isSaved, nextReviewDate FROM word_progress").use { c ->
+            assertEquals(1, c.count)
+            c.moveToFirst()
+            assertEquals(2.3, c.getDouble(0), 0.0001)
+            assertEquals(6, c.getInt(1))
+            assertEquals(2, c.getInt(2))
+            assertEquals(1, c.getInt(3))
+            assertEquals(500L, c.getLong(4))
+        }
+        db.query("SELECT wordId FROM daily_words").use { c -> c.moveToFirst(); assertEquals(1, c.getInt(0)) }
+        db.query("SELECT level, currentStreak FROM user_progress").use { c ->
+            c.moveToFirst(); assertEquals("B1", c.getString(0)); assertEquals(4, c.getInt(1))
+        }
+        db.close()
+    }
+
+    /** Asset'teki katalog: id → içerik sütunları (english, turkish, ...). */
+    private fun assetCatalog(): Map<Int, List<String>> {
+        val copy = File.createTempFile("asset", ".db", context.cacheDir)
+        try {
+            context.assets.open("worday.db").use { input -> copy.outputStream().use { input.copyTo(it) } }
+            return SQLiteDatabase.openDatabase(copy.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+                db.rawQuery("SELECT ${CONTENT_COLUMNS.joinToString()} FROM words", null).use { c ->
+                    buildMap { while (c.moveToNext()) put(c.getInt(0), (1 until c.columnCount).map(c::getString)) }
+                }
+            }
+        } finally {
+            copy.delete()
+        }
+    }
+
+    private fun SupportSQLiteDatabase.insertWord(id: Int, english: String, turkish: String) = execSQL(
+        "INSERT INTO words (${CONTENT_COLUMNS.joinToString()}) VALUES (?, ?, ?, 'eski tanım', '', '', '', 'A1', 'NOUN')",
+        arrayOf<Any>(id, english, turkish),
+    )
+
     private fun openWithRoom(): WordayDatabase =
         Room.databaseBuilder(context, WordayDatabase::class.java, TEST_DB)
-            .addMigrations(*ALL_MIGRATIONS)
+            .addMigrations(*allMigrations(context))
             .allowMainThreadQueries()
             .build()
             .also { it.openHelper.writableDatabase } // migration + şema doğrulamasını hemen çalıştır
@@ -228,6 +292,10 @@ class MigrationTest {
 
     private companion object {
         const val TEST_DB = "migration-test.db"
+        const val OLD_ONLY_ID = 999_999
+        val CONTENT_COLUMNS = listOf(
+            "id", "english", "turkish", "definition", "ipa", "exampleSentence1", "exampleSentence2", "level", "type",
+        )
         const val V1_IDENTITY_HASH = "181fff3bb9c4b7c5767ca7b6bf3500d7"
 
         /** Sprint 1'deki assets/worday.db şeması (user_version 0, DEFAULT'lu sütunlar). */

@@ -7,7 +7,7 @@ import com.wordayapp.worday.data.local.database.dao.DailySessionDao
 import com.wordayapp.worday.data.local.database.dao.LessonSessionDao
 import com.wordayapp.worday.data.local.database.dao.UserProgressDao
 import com.wordayapp.worday.data.local.database.dao.WordDao
-import com.wordayapp.worday.data.local.database.migration.ALL_MIGRATIONS
+import com.wordayapp.worday.data.local.database.migration.allMigrations
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -32,7 +32,7 @@ object DatabaseModule {
             .createFromAsset("worday.db")
             // fallbackToDestructiveMigration() bilerek YOK: migration eksikse uygulama
             // kullanıcının ilerlemesini sessizce silmek yerine açılışta hata verir (testlerde yakalanır).
-            .addMigrations(*ALL_MIGRATIONS)
+            .addMigrations(*allMigrations(context))
             .build()
     }
 

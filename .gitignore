@@ -60,3 +60,6 @@ google-services.json
 
 # Signing configs (use CI secrets)
 signing.properties
+
+# Python (core/data/tools)
+__pycache__/
