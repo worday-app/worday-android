@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wordayapp.worday.common.ui.UiState
 import com.wordayapp.worday.domain.lesson.LessonSnapshot
-import com.wordayapp.worday.domain.lesson.TextRules
 import com.wordayapp.worday.domain.model.UserProgress
 import com.wordayapp.worday.domain.model.Word
 import com.wordayapp.worday.domain.repository.LessonSnapshotRepository
@@ -97,8 +96,6 @@ class HomeViewModel @Inject constructor(
         }
         viewModelScope.launch {
             getWordsDueForReview()
-                // Tekrar oturumuyla aynı sayım: aynı İngilizce kelimenin farklı kayıtları bir kelime sayılır
-                .map { all -> all.distinctBy { TextRules.key(it.english) } }
                 .map { words -> words.take(MAX_REVIEW_PREVIEW) to words.size }
                 .distinctUntilChanged()
                 .catch { emit(emptyList<Word>() to 0) }
