@@ -164,6 +164,21 @@ class ReviewSessionTest {
     }
 
     @Test
+    fun `zamani gelenler - ayni Ingilizce kelimenin kayitlari tek kelime sayilir (US-24)`() = runTest {
+        // "back" isim ve zarf olarak iki kayıt: Home ve Stats ikisini tek kelime saymalı, en gecikmiş kayıt kalır
+        val words = listOf(
+            dueWord(1).copy(english = "back", nextReviewDate = now - 3 * day),
+            dueWord(2).copy(english = "word2"),
+            dueWord(3).copy(english = " Back "),
+        )
+        every { wordRepository.getWordsDueForReview(any()) } returns flowOf(words)
+
+        val due = GetWordsDueForReviewUseCase(wordRepository, time)().first()
+
+        assertEquals(listOf(1, 2), due.map { it.id })
+    }
+
+    @Test
     fun `yaz asamasi tanimdan kelimeyi sorar`() {
         val words = listOf(dueWord(1))
         val session = LessonSession.start(words, emptyList(), com.wordayapp.worday.domain.lesson.LessonBuilder(1), listOf(LessonStage.TYPE))
