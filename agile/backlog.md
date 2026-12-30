@@ -322,12 +322,14 @@
 - [ ] Yeni `GetLevelDistributionUseCase`; kart gerçek "öğrenilen / toplam" değerlerini gösterir.
 
 ### US-24 · Doğru "tekrar bekleyen" sayısı
-**Öncelik:** M · **SP:** 1
+**Durum:** ✅ Tamamlandı (28.12.2026)  
+**Öncelik:** M · **SP:** 1 · **Modül:** `:core:domain`, `:feature:stats`
 
 **Tespit:** `dueCount = sessions.count { !it.isCompleted }` — başarısız oturum sayısı, tekrar bekleyen kelime değil.
 
 **Kabul Kriterleri**
-- [ ] `GetWordsDueForReviewUseCase().map { it.size }` veya `COUNT` sorgusu kullanılır.
+- [x] Stats'taki "due for review" `GetWordsDueForReviewUseCase().map { it.size }` ile hesaplanır; 5 dakikada bir ve kelimeler değişince güncellenir.
+- [x] Home'daki "Tekrar Zamanı" kartıyla aynı sayım: aynı İngilizce kelimenin farklı türdeki kayıtları tek kelime sayılır (kural use case'te, iki ekran da onu kullanır).
 
 ### US-25 · Takvim bazlı haftalık grafik
 **Öncelik:** M · **SP:** 3

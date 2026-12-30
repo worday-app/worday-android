@@ -6,6 +6,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.wordayapp.worday.domain.model.UserProgress
 
@@ -35,7 +36,8 @@ fun StatGrid(
             StatCell(
                 value = dueCount.toString(),
                 label = "due for review",
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+                valueTag = StatsTags.DUE_COUNT
             )
             StatCell(
                 value = progress.level.name,
@@ -50,7 +52,8 @@ fun StatGrid(
 private fun StatCell(
     value: String,
     label: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    valueTag: String? = null,
 ) {
     Surface(
         modifier = modifier,
@@ -64,6 +67,7 @@ private fun StatCell(
         ) {
             Text(
                 text = value,
+                modifier = if (valueTag != null) Modifier.testTag(valueTag) else Modifier,
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.primary
             )
@@ -74,4 +78,8 @@ private fun StatCell(
             )
         }
     }
+}
+
+object StatsTags {
+    const val DUE_COUNT = "stats_due_count"
 }

@@ -46,7 +46,7 @@ fun StatsScreen(
 
         StatGrid(
             progress = progress,
-            dueCount = state.sessions.count { !it.isCompleted }
+            dueCount = state.dueCount
         )
 
         WeeklyChart(

@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -20,6 +21,7 @@ import com.wordayapp.worday.data.local.datastore.UserPreferencesDataStore
 import com.wordayapp.worday.domain.lesson.LessonStage
 import com.wordayapp.worday.feature.learn.screen.HomeTags
 import com.wordayapp.worday.feature.quiz.screen.LessonTags
+import com.wordayapp.worday.feature.stats.component.StatsTags
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import kotlinx.coroutines.runBlocking
@@ -123,6 +125,15 @@ class ReviewFlowTest {
         compose.onNodeWithText("Ana sayfaya dön").performScrollTo().performClick()
         compose.waitForText("Lesson")
         compose.waitUntil(5_000) { compose.onAllNodesWithTag(HomeTags.REVIEW_CARD).fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test
+    fun statsTekrarBekleyenKelimeSayisiniGosterir() {
+        // US-24: eskiden tamamlanmamış günlük oturumları sayıyordu (burada 0). Doğrusu: zamanı gelen 3 kelime.
+        compose.onNodeWithText("Stats").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag(StatsTags.DUE_COUNT).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag(StatsTags.DUE_COUNT).assertTextEquals("3") }.isSuccess }
+        compose.onNodeWithTag(StatsTags.DUE_COUNT).assertTextEquals("3")
     }
 
     private fun studied(id: Int, nextReviewDate: Long) = WordProgressEntity(

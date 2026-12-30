@@ -7,6 +7,7 @@ import com.wordayapp.worday.domain.model.DailySession
 import com.wordayapp.worday.domain.model.UserProgress
 import com.wordayapp.worday.domain.usecase.GetDailySessionsUseCase
 import com.wordayapp.worday.domain.usecase.GetUserProgressUseCase
+import com.wordayapp.worday.domain.usecase.GetWordsDueForReviewUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -14,7 +15,9 @@ import javax.inject.Inject
 
 data class StatsState(
     val progressState: UiState<UserProgress> = UiState.Loading,
-    val sessions: List<DailySession> = emptyList()
+    val sessions: List<DailySession> = emptyList(),
+    /** Tekrar zamanı gelmiş kelime sayısı (US-24); Home'daki "Tekrar Zamanı" kartıyla aynı sayım. */
+    val dueCount: Int = 0,
 ) {
     // Son 7 günün session'larını weekday sırasıyla döner
     val weeklyData: List<Int>
@@ -33,7 +36,8 @@ data class StatsState(
 @HiltViewModel
 class StatsViewModel @Inject constructor(
     private val getUserProgress: GetUserProgressUseCase,
-    private val getDailySessions: GetDailySessionsUseCase
+    private val getDailySessions: GetDailySessionsUseCase,
+    private val getWordsDueForReview: GetWordsDueForReviewUseCase,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(StatsState())
@@ -64,6 +68,14 @@ class StatsViewModel @Inject constructor(
                 .collect { sessions ->
                     _state.update { it.copy(sessions = sessions) }
                 }
+        }
+
+        viewModelScope.launch {
+            getWordsDueForReview()
+                .map { it.size }
+                .distinctUntilChanged()
+                .catch { emit(0) }
+                .collect { count -> _state.update { it.copy(dueCount = count) } }
         }
     }
 }
