@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import com.wordayapp.worday.data.local.database.entity.LevelCountRow
 import com.wordayapp.worday.data.local.database.entity.WordEntity
 import com.wordayapp.worday.data.local.database.entity.WordProgressEntity
 import com.wordayapp.worday.data.local.database.entity.WordWithProgress
@@ -144,6 +145,29 @@ abstract class WordDao {
 
     @Query("SELECT COUNT(*) FROM word_progress WHERE isLearned = 1")
     abstract fun getLearnedWordCount(): Flow<Int>
+
+    /**
+     * Seviye dağılımı (US-23). Önce her İngilizce kelime tek satıra iner (türleri birleşir, en düşük seviyesi
+     * alınır; seviye adları A1 < A2 < B1 < B2 < C1 olarak alfabetik sıralı). Kelimenin herhangi bir kaydı
+     * öğrenilmişse "öğrenilen", öğrenilmemiş ama çalışılmışsa "öğreniliyor" sayılır.
+     */
+    @Query(
+        """
+        SELECT lv AS level, COUNT(*) AS total,
+               SUM(learned) AS learned,
+               SUM(CASE WHEN learned = 0 THEN studied ELSE 0 END) AS learning
+        FROM (
+            SELECT MIN(w.level) AS lv,
+                   MAX(COALESCE(p.isLearned, 0)) AS learned,
+                   MAX(CASE WHEN p.nextReviewDate > 0 THEN 1 ELSE 0 END) AS studied
+            FROM words w LEFT JOIN word_progress p ON p.wordId = w.id
+            GROUP BY lower(w.english)
+        )
+        GROUP BY lv
+        ORDER BY lv
+        """
+    )
+    abstract fun observeLevelCounts(): Flow<List<LevelCountRow>>
 
     // ---------- Yazma (sadece word_progress) ----------
 

@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.wordayapp.worday.domain.model.UserProgress
+import com.wordayapp.worday.domain.model.WordLevel
 
 @Composable
 fun StatGrid(
@@ -82,4 +83,5 @@ private fun StatCell(
 
 object StatsTags {
     const val DUE_COUNT = "stats_due_count"
+    fun levelCount(level: WordLevel) = "stats_level_count_${level.name}"
 }

@@ -3,6 +3,7 @@ package com.wordayapp.worday.data.repository
 import com.wordayapp.worday.data.local.database.dao.WordDao
 import com.wordayapp.worday.data.local.database.entity.WordProgressEntity
 import com.wordayapp.worday.data.local.database.entity.WordWithProgress
+import com.wordayapp.worday.domain.model.LevelProgress
 import com.wordayapp.worday.domain.model.Word
 import com.wordayapp.worday.domain.model.WordLevel
 import com.wordayapp.worday.domain.model.WordType
@@ -32,6 +33,14 @@ class WordRepositoryImpl @Inject constructor(
 
     override suspend fun getDistractorCandidates(level: WordLevel, seed: Long, limit: Int): List<Word> =
         wordDao.getDistractorCandidates(level.name, seed, limit).map { it.toDomain() }
+
+    override fun observeLevelProgress(): Flow<List<LevelProgress>> =
+        wordDao.observeLevelCounts().map { rows ->
+            rows.mapNotNull { row ->
+                val level = WordLevel.entries.firstOrNull { it.name == row.level } ?: return@mapNotNull null
+                LevelProgress(level, total = row.total, learned = row.learned, learning = row.learning)
+            }
+        }
 
     override fun getSavedWords(): Flow<List<Word>> =
         wordDao.getSavedWords().map { list -> list.map { it.toDomain() } }

@@ -1,5 +1,6 @@
 package com.wordayapp.worday.domain.repository
 
+import com.wordayapp.worday.domain.model.LevelProgress
 import com.wordayapp.worday.domain.model.Word
 import com.wordayapp.worday.domain.model.WordLevel
 import kotlinx.coroutines.flow.Flow
@@ -22,6 +23,9 @@ interface WordRepository {
     suspend fun getUpcomingWords(day: LocalDate, level: WordLevel, count: Int): List<Word>
     /** Çeldirici adayları: [level] seviyesinden en fazla [limit] kelime, [seed]'e bağlı tekrarlanabilir sırada. */
     suspend fun getDistractorCandidates(level: WordLevel, seed: Long, limit: Int): List<Word>
+
+    /** Seviye başına toplam / öğrenilen / öğreniliyor kelime sayısı ([LevelProgress]'teki sayım kuralıyla). */
+    fun observeLevelProgress(): Flow<List<LevelProgress>>
 
     fun getSavedWords(): Flow<List<Word>>
     suspend fun getWordById(id: Int): Word?
