@@ -19,6 +19,7 @@ import com.wordayapp.worday.data.local.database.entity.UserProgressEntity
 import com.wordayapp.worday.data.local.database.entity.WordProgressEntity
 import com.wordayapp.worday.data.local.datastore.UserPreferencesDataStore
 import com.wordayapp.worday.domain.lesson.LessonStage
+import com.wordayapp.worday.domain.model.WordLevel
 import com.wordayapp.worday.feature.learn.screen.HomeTags
 import com.wordayapp.worday.feature.quiz.screen.LessonTags
 import com.wordayapp.worday.feature.stats.component.StatsTags
@@ -134,6 +135,18 @@ class ReviewFlowTest {
         compose.waitUntil(10_000) { compose.onAllNodesWithTag(StatsTags.DUE_COUNT).fetchSemanticsNodes().isNotEmpty() }
         compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag(StatsTags.DUE_COUNT).assertTextEquals("3") }.isSuccess }
         compose.onNodeWithTag(StatsTags.DUE_COUNT).assertTextEquals("3")
+    }
+
+    @Test
+    fun statsSeviyeDagiliminiGosterir() {
+        // US-23: 14 A1 kelime; 4'ü çalışılmış ama öğrenilmemiş. Diğer seviyelerde kelime yok ama satırları görünür.
+        compose.onNodeWithText("Stats").performClick()
+        val a1 = StatsTags.levelCount(WordLevel.A1)
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag(a1).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag(a1).assertTextEquals("0 / 14")
+        WordLevel.WITH_CONTENT.drop(1).forEach { level ->
+            compose.onNodeWithTag(StatsTags.levelCount(level)).assertTextEquals("0 / 0")
+        }
     }
 
     private fun studied(id: Int, nextReviewDate: Long) = WordProgressEntity(

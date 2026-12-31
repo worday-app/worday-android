@@ -51,6 +51,34 @@ class WordRepositoryTest {
     }
 
     @Test
+    fun seviyeDagilimiKelimeBazindaVeEnDusukSeviyedeSayar() = runTest {
+        val studied = time.nowMillis() + TimeUnit.DAYS.toMillis(3)
+        db.insertTestWords(
+            listOf(
+                // "back" A1 ve B2'de: tek kelime, A1'de sayılır; B2 kaydı öğrenilmiş → A1'de öğrenilen
+                testWord(1, level = "A1", english = "back", type = "NOUN"),
+                testWord(2, level = "B2", english = "Back", type = "VERB", nextReviewDate = studied, repetitionCount = 3, isLearned = true),
+                // "help" iki tür, çalışılmış ama öğrenilmemiş → öğreniliyor
+                testWord(3, level = "A1", english = "help", type = "NOUN", nextReviewDate = studied, repetitionCount = 1),
+                testWord(4, level = "A1", english = "help", type = "VERB"),
+                testWord(5, level = "A1", english = "white"),
+                testWord(6, level = "A2", english = "travel"),
+                testWord(7, level = "B2", english = "pursue"),
+            )
+        )
+
+        val levels = repo.observeLevelProgress().first().associateBy { it.level }
+
+        assertEquals(setOf(WordLevel.A1, WordLevel.A2, WordLevel.B2), levels.keys)
+        assertEquals("back, help, white", 3, levels.getValue(WordLevel.A1).total)
+        assertEquals(1, levels.getValue(WordLevel.A1).learned)
+        assertEquals(1, levels.getValue(WordLevel.A1).learning)
+        assertEquals(1, levels.getValue(WordLevel.A2).total)
+        assertEquals("pursue yalnız; back A1'de sayıldı", 1, levels.getValue(WordLevel.B2).total)
+        assertEquals(0, levels.getValue(WordLevel.B2).learned)
+    }
+
+    @Test
     fun gununKelimeleriKararlidirVeYarinlaCakismaz() = runTest {
         db.insertTestWords((1..30).map { testWord(it) })
 

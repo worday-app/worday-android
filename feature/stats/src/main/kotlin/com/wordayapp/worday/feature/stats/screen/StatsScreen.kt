@@ -54,7 +54,7 @@ fun StatsScreen(
             maxValue = state.weeklyMax
         )
 
-        LevelDistributionCard(progress = progress)
+        if (state.levels.isNotEmpty()) LevelDistributionCard(levels = state.levels)
 
         Spacer(modifier = Modifier.height(80.dp))
     }
