@@ -313,13 +313,16 @@
 ## E5 — İstatistikler (`:feature:stats`)
 
 ### US-23 · Gerçek seviye dağılımı
-**Öncelik:** M · **SP:** 3
+**Durum:** ✅ Tamamlandı (31.12.2026)  
+**Öncelik:** M · **SP:** 3 · **Modül:** `:core:data`, `:core:domain`, `:feature:stats`
 
 **Tespit:** `LevelDistributionCard` sabit oranlar (0.9, 0.65, 0.42…) kullanıyor; koddaki yorum: *"gerçekte WordRepository'den level bazlı count gelecek"*.
 
+**Ürün kararları (kullanıcı, 31.12.2026):** A1–C1 her zaman listelenir · çubukta öğrenilen (koyu) + öğreniliyor (açık), yanında "öğrenilen / toplam" · birim İngilizce kelime (türleri tek kelime) ve kelime katalogdaki en düşük seviyesinde sayılır (316 kelime birden fazla seviyede; toplamlar A1 801, A2 765, B1 681, B2 1265, C1 1238 = 4750), böylece her seviye %100'e ulaşabilir.
+
 **Kabul Kriterleri**
-- [ ] `WordDao`: `SELECT level, COUNT(*) total, SUM(isLearned) learned FROM words GROUP BY level`.
-- [ ] Yeni `GetLevelDistributionUseCase`; kart gerçek "öğrenilen / toplam" değerlerini gösterir.
+- [x] `WordDao.observeLevelCounts()`: kelimeleri İngilizceye göre birleştirir, en düşük seviyesini alır; seviye başına toplam, öğrenilen (`isLearned`) ve öğreniliyor (çalışılmış, öğrenilmemiş).
+- [x] Yeni `GetLevelDistributionUseCase`; kart gerçek "öğrenilen / toplam" değerlerini ve öğreniliyor kısmını gösterir, kelime çalışıldıkça güncellenir.
 
 ### US-24 · Doğru "tekrar bekleyen" sayısı
 **Durum:** ✅ Tamamlandı (28.12.2026)  
