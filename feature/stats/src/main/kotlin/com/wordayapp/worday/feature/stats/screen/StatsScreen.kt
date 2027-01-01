@@ -49,10 +49,7 @@ fun StatsScreen(
             dueCount = state.dueCount
         )
 
-        WeeklyChart(
-            data = state.weeklyData,
-            maxValue = state.weeklyMax
-        )
+        if (state.weekDays.isNotEmpty()) WeeklyChart(days = state.weekDays)
 
         if (state.levels.isNotEmpty()) LevelDistributionCard(levels = state.levels)
 
