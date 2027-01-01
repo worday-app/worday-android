@@ -84,4 +84,6 @@ private fun StatCell(
 object StatsTags {
     const val DUE_COUNT = "stats_due_count"
     fun levelCount(level: WordLevel) = "stats_level_count_${level.name}"
+    /** Haftalık grafikte bir gün; [isoDate] ör. "2027-01-01". */
+    fun weekDay(isoDate: String) = "stats_week_day_$isoDate"
 }

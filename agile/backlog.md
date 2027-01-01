@@ -335,14 +335,15 @@
 - [x] Home'daki "Tekrar Zamanı" kartıyla aynı sayım: aynı İngilizce kelimenin farklı türdeki kayıtları tek kelime sayılır (kural use case'te, iki ekran da onu kullanır).
 
 ### US-25 · Takvim bazlı haftalık grafik
-**Öncelik:** M · **SP:** 3
+**Durum:** ✅ Tamamlandı (01.01.2027)  
+**Öncelik:** M · **SP:** 3 · **Modül:** `:core:domain`, `:feature:stats`
 
 **Tespit:** `sessions` DESC sıralı, `takeLast(7)` en eski kayıtları alıyor; gün etiketleri sabit "Mo…Su" ve verilerle hizalı değil; aynı güne ait birden fazla oturum ayrı çubuk.
 
 **Kabul Kriterleri**
-- [ ] Son 7 takvim günü (bugün dahil), oturumlar güne göre gruplanıp toplanır, eksik günler 0.
-- [ ] Etiketler gerçek günlerden üretilir (yerelleştirilmiş kısa gün adları); bugün vurgulanır.
-- [ ] `StatsState.weeklyData` için birim test.
+- [x] Son 7 takvim günü (bugün dahil, en sağda), oturumlar yerel güne göre gruplanıp toplanır, eksik günler 0. Uygulama gece yarısı açık kalırsa grafik yeni güne kayar (5 dakikada bir).
+- [x] Etiketler gerçek günlerden üretilir (cihaz dilinde kısa gün adları); bugün vurgulanır, çalışılan günün çubuğunda kelime sayısı yazar. Başlık "This week" yerine "Last 7 days".
+- [x] Birim test: hesap `GetWeeklyActivityUseCase.lastDays` içinde (saf Kotlin), `GetWeeklyActivityUseCaseTest`; UI: `StatsFlowTest`.
 
 ### US-26 · Stats hata durumu ve ek metrikler
 **Öncelik:** C · **SP:** 3
